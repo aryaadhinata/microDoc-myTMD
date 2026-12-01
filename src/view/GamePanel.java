@@ -1,0 +1,386 @@
+package view;
+
+import model.Arena;
+import model.Doctor;
+import model.Direction;
+import model.DoctorType;
+import model.Effect;
+import model.EffectType;
+import model.Entity;
+import model.GameWorld;
+import model.Virus;
+import model.WaveManager;
+import presenter.GamePresenter;
+
+import javax.swing.AbstractAction;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.util.Comparator;
+import java.util.stream.Stream;
+
+/** Menggambar game dan meneruskan input ke presenter. Tanpa logika permainan. */
+public class GamePanel extends JPanel implements GameView {
+    private static final int HUD_HEIGHT = 64;
+    private static final int SHOP_HEIGHT = 96;
+    private static final int VIEW_WIDTH = Arena.WIDTH;
+    private static final int VIEW_HEIGHT = HUD_HEIGHT + Arena.HEIGHT + SHOP_HEIGHT;
+    private static final int SPRITE = 96;
+    private static final int CARD_WIDTH = 328;
+    private static final int CARD_GAP = 12;
+    private static final int CARD_START_X = 8;
+
+    private static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 48);
+    private static final Font HUD_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 22);
+    private static final Font CARD_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
+    private static final Color BAR_COLOR = new Color(32, 36, 52);
+    private static final Color GOLD = new Color(255, 214, 80);
+
+    private enum Overlay { NONE, STAGE_CLEAR, GAME_OVER }
+
+    private final GameWorld world;
+    private final AssetLoader assets;
+    private GamePresenter presenter;
+
+    private volatile int hudScore;
+    private volatile int hudWave = 1;
+    private volatile int hudStage = 1;
+    private volatile Overlay overlay = Overlay.NONE;
+    /** Mode spawn: tipe yang akan diletakkan, atau null. */
+    private DoctorType selected;
+    private Point hover;
+
+    public GamePanel(GameWorld world, AssetLoader assets) {
+        this.world = world;
+        this.assets = assets;
+        setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
+        setBackground(Color.BLACK);
+
+        MouseAdapter mouse = new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (e.getButton() == MouseEvent.BUTTON3) {
+                    select(null);
+                } else if (e.getButton() == MouseEvent.BUTTON1) {
+                    handleClick(toLogical(e.getPoint()));
+                }
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                hover = toLogical(e.getPoint());
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                hover = null;
+            }
+        };
+        addMouseListener(mouse);
+        addMouseMotionListener(mouse);
+        bindKeys();
+    }
+
+    public void setPresenter(GamePresenter presenter) {
+        this.presenter = presenter;
+    }
+
+    // ---------------- Kontrak GameView ----------------
+
+    @Override
+    public void render() {
+        repaint();
+    }
+
+    @Override
+    public void updateHud(int achievementScore, int wave, int stage) {
+        hudScore = achievementScore;
+        hudWave = wave;
+        hudStage = stage;
+    }
+
+    @Override
+    public void showStageClear() {
+        overlay = Overlay.STAGE_CLEAR;
+    }
+
+    @Override
+    public void showGameOver() {
+        overlay = Overlay.GAME_OVER;
+    }
+
+    // ---------------- Input ----------------
+
+    private void bindKeys() {
+        for (DoctorType type : DoctorType.values()) {
+            char key = (char) ('1' + type.ordinal());
+            bind(KeyStroke.getKeyStroke(key), "select-" + type.name(), () -> toggle(type));
+        }
+        bind(KeyStroke.getKeyStroke("ESCAPE"), "cancel", () -> select(null));
+    }
+
+    private void bind(KeyStroke key, String name, Runnable action) {
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(key, name);
+        getActionMap().put(name, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    private void toggle(DoctorType type) {
+        select(type == selected ? null : type);
+    }
+
+    private void select(DoctorType type) {
+        selected = type;
+        if (presenter != null) {
+            presenter.onDoctorTypeSelected(type);
+        }
+    }
+
+    private void handleClick(Point p) {
+        if (presenter == null) {
+            return;
+        }
+        if (overlay != Overlay.NONE) {
+            overlay = Overlay.NONE;
+            selected = null;
+            presenter.onContinueRequested();
+            return;
+        }
+        if (p.y >= HUD_HEIGHT + Arena.HEIGHT) {
+            for (DoctorType type : DoctorType.values()) {
+                int x = cardX(type.ordinal());
+                if (p.x >= x && p.x < x + CARD_WIDTH) {
+                    toggle(type);
+                }
+            }
+        } else if (p.y >= HUD_HEIGHT) {
+            if (presenter.onArenaClicked(p.x, p.y - HUD_HEIGHT)) {
+                selected = null;
+            }
+        }
+    }
+
+    private double scale() {
+        return Math.min(getWidth() / (double) VIEW_WIDTH, getHeight() / (double) VIEW_HEIGHT);
+    }
+
+    /** Koordinat layar menjadi koordinat logis (jendela boleh diubah ukurannya). */
+    private Point toLogical(Point p) {
+        double s = scale();
+        int x = (int) Math.floor((p.x - (getWidth() - VIEW_WIDTH * s) / 2) / s);
+        int y = (int) Math.floor((p.y - (getHeight() - VIEW_HEIGHT * s) / 2) / s);
+        return new Point(x, y);
+    }
+
+    // ---------------- Rendering ----------------
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        Graphics2D g = (Graphics2D) graphics.create();
+        double s = scale();
+        g.translate((getWidth() - VIEW_WIDTH * s) / 2, (getHeight() - VIEW_HEIGHT * s) / 2);
+        g.scale(s, s);
+        g.clipRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        synchronized (world) {
+            drawHud(g);
+            Graphics2D arena = (Graphics2D) g.create(0, HUD_HEIGHT, Arena.WIDTH, Arena.HEIGHT);
+            drawArena(arena);
+            arena.dispose();
+            drawShop(g);
+        }
+        drawOverlay(g);
+        g.dispose();
+        Toolkit.getDefaultToolkit().sync();
+    }
+
+    private void drawHud(Graphics2D g) {
+        g.setColor(BAR_COLOR);
+        g.fillRect(0, 0, VIEW_WIDTH, HUD_HEIGHT);
+        g.setFont(HUD_FONT);
+        g.setColor(GOLD);
+        g.drawString("Achievement: " + hudScore, 20, 40);
+        g.setColor(Color.WHITE);
+        g.drawString("Stage " + hudStage + "/" + GameWorld.MAX_STAGE, 380, 40);
+        g.drawString("Wave " + hudWave + "/" + WaveManager.MAX_WAVE, 520, 40);
+        g.setFont(CARD_FONT);
+        g.setColor(Color.LIGHT_GRAY);
+        g.drawString("Klik musuh: serang   1-3: spawn   M: musik", 700, 37);
+    }
+
+    private void drawArena(Graphics2D g) {
+        g.drawImage(assets.background(world.getCurrentStage()),
+                0, 0, Arena.WIDTH, Arena.HEIGHT, null);
+        drawTargetMarkers(g);
+        // Karakter yang lebih bawah digambar belakangan agar tampak di depan.
+        Stream.concat(world.getDoctors().stream(), world.getViruses().stream())
+                .sorted(Comparator.comparingDouble(Entity::getCenterY))
+                .forEach(entity -> drawCharacter(g, entity));
+        for (Effect effect : world.getEffects()) {
+            BufferedImage[] frames = effect.getType() == EffectType.DOCTOR_ATTACK
+                    ? assets.doctorAttack() : assets.enemyImpact();
+            int frame = Math.min(frames.length - 1, effect.getAge() * frames.length / Effect.DURATION);
+            g.drawImage(frames[frame], (int) effect.getX() - 40, (int) effect.getY() - 40, 80, 80, null);
+        }
+        drawPlacementPreview(g);
+    }
+
+    /** Lingkaran merah: musuh yang diincar. Putih: musuh di bawah kursor. */
+    private void drawTargetMarkers(Graphics2D g) {
+        g.setStroke(new BasicStroke(3));
+        g.setColor(new Color(220, 30, 30));
+        for (Doctor doctor : world.getDoctors()) {
+            if (!doctor.isFree()) {
+                drawRing(g, doctor.getTarget());
+            }
+        }
+        if (hover != null && hover.y >= HUD_HEIGHT && hover.y < HUD_HEIGHT + Arena.HEIGHT) {
+            Virus pointed = world.findVirusAt(hover.x, hover.y - HUD_HEIGHT);
+            if (pointed != null) {
+                g.setColor(Color.WHITE);
+                drawRing(g, pointed);
+            }
+        }
+    }
+
+    private void drawRing(Graphics2D g, Entity entity) {
+        g.drawOval((int) entity.getCenterX() - 46, (int) entity.getCenterY() + 12, 92, 36);
+    }
+
+    private void drawPlacementPreview(Graphics2D g) {
+        if (selected == null || hover == null
+                || hover.y < HUD_HEIGHT || hover.y >= HUD_HEIGHT + Arena.HEIGHT) {
+            return;
+        }
+        int x = hover.x;
+        int y = hover.y - HUD_HEIGHT;
+        g.setColor(world.canPlaceDoctor(selected, x, y)
+                ? new Color(40, 200, 90, 120) : new Color(220, 50, 50, 110));
+        g.fillRect(x - Doctor.HITBOX_WIDTH / 2, y - Doctor.HITBOX_HEIGHT / 2,
+                Doctor.HITBOX_WIDTH, Doctor.HITBOX_HEIGHT);
+        Graphics2D ghost = (Graphics2D) g.create();
+        ghost.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f));
+        ghost.drawImage(assets.doctor(selected)[0],
+                x - SPRITE / 2, y - SPRITE / 2, SPRITE, SPRITE, null);
+        ghost.dispose();
+    }
+
+    private void drawCharacter(Graphics2D g, Entity entity) {
+        int x = (int) entity.getCenterX() - SPRITE / 2;
+        int y = (int) entity.getCenterY() - SPRITE / 2;
+        g.drawImage(assets.shadow(), x + 8, y + 20, SPRITE - 16, SPRITE - 16, null);
+        if (entity instanceof Doctor doctor) {
+            drawDoctor(g, doctor, x, y);
+        } else if (entity instanceof Virus virus) {
+            BufferedImage[] frames = assets.virus(virus.getType());
+            g.drawImage(frames[(virus.getAnimationTick() / 15) % frames.length],
+                    x, y, SPRITE, SPRITE, null);
+        }
+
+        int barWidth = 56;
+        int barX = (int) entity.getCenterX() - barWidth / 2;
+        g.setColor(new Color(40, 40, 40));
+        g.fillRect(barX, y + 2, barWidth, 6);
+        g.setColor(entity instanceof Doctor ? new Color(70, 210, 100) : new Color(235, 70, 70));
+        g.fillRect(barX + 1, y + 3, (barWidth - 2) * entity.getHp() / entity.getMaxHp(), 4);
+    }
+
+    /** Sheet dokter: frame 0-3 depan, 4-6 belakang, 7-8 samping kanan. */
+    private void drawDoctor(Graphics2D g, Doctor doctor, int x, int y) {
+        BufferedImage[] frames = assets.doctor(doctor.getType());
+        int step = doctor.getAnimationTick() / (doctor.isMoving() ? 8 : 20);
+        int frame = switch (doctor.getDirection()) {
+            case DOWN -> step % 4;
+            case UP -> 4 + step % 3;
+            case LEFT, RIGHT -> 7 + step % 2;
+        };
+        if (doctor.getDirection() == Direction.LEFT) {
+            g.drawImage(frames[frame], x + SPRITE, y, -SPRITE, SPRITE, null);
+        } else {
+            g.drawImage(frames[frame], x, y, SPRITE, SPRITE, null);
+        }
+    }
+
+    private static int cardX(int index) {
+        return CARD_START_X + index * (CARD_WIDTH + CARD_GAP);
+    }
+
+    private void drawShop(Graphics2D g) {
+        int top = HUD_HEIGHT + Arena.HEIGHT;
+        g.setColor(BAR_COLOR);
+        g.fillRect(0, top, VIEW_WIDTH, SHOP_HEIGHT);
+        for (DoctorType type : DoctorType.values()) {
+            int x = cardX(type.ordinal());
+            boolean affordable = world.getAchievementScore() >= type.getSpawnCost();
+            g.setColor(affordable ? new Color(70, 80, 115) : new Color(48, 50, 62));
+            g.fillRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
+            if (type == selected) {
+                g.setColor(GOLD);
+                g.setStroke(new BasicStroke(3));
+                g.drawRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
+            }
+            g.drawImage(assets.doctor(type)[0], x + 4, top + 16, 64, 64, null);
+            g.setFont(CARD_FONT);
+            g.setColor(Color.WHITE);
+            g.drawString((type.ordinal() + 1) + ". " + type.getDisplayName(), x + 72, top + 34);
+            g.setColor(affordable ? GOLD : Color.GRAY);
+            g.drawString("Biaya " + type.getSpawnCost(), x + 72, top + 54);
+            g.setColor(Color.LIGHT_GRAY);
+            g.drawString("Damage " + type.getDamage() + "   HP " + type.getMaxHp(), x + 72, top + 74);
+        }
+    }
+
+    private void drawOverlay(Graphics2D g) {
+        Overlay current = overlay;
+        if (current == Overlay.NONE) {
+            return;
+        }
+        g.setColor(new Color(0, 0, 0, 170));
+        g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+        String title;
+        String hint;
+        if (current == Overlay.GAME_OVER) {
+            title = "GAME OVER";
+            hint = "Klik untuk mengulang dari Stage 1";
+        } else if (hudStage < GameWorld.MAX_STAGE) {
+            title = "STAGE CLEAR!";
+            hint = "Klik untuk lanjut ke Stage " + (hudStage + 1);
+        } else {
+            title = "SEMUA STAGE SELESAI!";
+            hint = "Klik untuk bermain lagi";
+        }
+        g.setFont(TITLE_FONT);
+        g.setColor(current == Overlay.GAME_OVER ? new Color(255, 100, 100) : GOLD);
+        drawCentered(g, title, VIEW_HEIGHT / 2 - 10);
+        g.setFont(HUD_FONT);
+        g.setColor(Color.WHITE);
+        drawCentered(g, hint, VIEW_HEIGHT / 2 + 36);
+    }
+
+    private static void drawCentered(Graphics2D g, String text, int y) {
+        g.drawString(text, (VIEW_WIDTH - g.getFontMetrics().stringWidth(text)) / 2, y);
+    }
+}
