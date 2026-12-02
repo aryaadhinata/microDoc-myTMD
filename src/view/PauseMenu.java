@@ -29,15 +29,19 @@ public class PauseMenu {
                             + "datang dan menyerang satu kali.",
                     "Impact adalah jejak musuh. Hilang setelah 3 serangan. Jika impact di peta "
                             + "mencapai 15, game over.",
-                    "Saat dokter sibuk melawan satu musuh, musuh lain fokus membuat impact "
-                            + "lebih cepat."},
+                    "Saat dokter sibuk melawan satu musuh, musuh lain fokus membuat impact."},
             {"MELETAKKAN DOKTER",
-                    "Pilih kartu di bawah layar (atau tekan 1-3), lalu klik tempat kosong di peta.",
-                    "Kotak hijau: bisa diletakkan. Merah: poin kurang atau tempat terpakai.",
-                    "Batal: klik kanan, atau klik kartu yang sama lagi."},
+                    "Hanya Dokter Tipe 1 yang bisa dibuat. Tekan 1 (atau klik kartu), lalu klik "
+                            + "tempat kosong di peta.",
+                    "Hijau: bisa diletakkan. Merah: poin kurang atau tempat terpakai. "
+                            + "Batal: klik kanan."},
+            {"UPGRADE DOKTER",
+                    "Klik dokter untuk memilihnya, lalu tekan 2 (ke Tipe 2) atau 3 (ke Tipe 3), "
+                            + "atau klik kartunya.",
+                    "Harus berurutan: Tipe 1 ke 2, baru 2 ke 3. Tidak bisa langsung ke Tipe 3."},
             {"LAINNYA",
-                    "Poin Achievement didapat dari mengalahkan musuh. Satu stage punya 3 wave; "
-                            + "dokter dibawa ke stage berikutnya.",
+                    "Poin Achievement didapat dari mengalahkan musuh. Dokter dibawa ke stage "
+                            + "berikutnya.",
                     "Esc: jeda     M: musik nyala/mati"}
     };
 
@@ -54,8 +58,8 @@ public class PauseMenu {
         this.height = height;
         this.titleFont = assets.font(48);
         this.buttonFont = assets.font(20);
-        this.headingFont = assets.font(16);
-        this.textFont = assets.font(14);
+        this.headingFont = assets.font(15);
+        this.textFont = assets.font(13);
     }
 
     /** Kembali ke tampilan menu utama jeda. */
@@ -131,13 +135,13 @@ public class PauseMenu {
             g.setFont(headingFont);
             g.setColor(BORDER);
             g.drawString(section[0], x, y);
-            y += 26;
+            y += 24;
             g.setFont(textFont);
             g.setColor(Color.WHITE);
             for (int i = 1; i < section.length; i++) {
                 y = drawWrapped(g, "- " + section[i], x, y, maxWidth);
             }
-            y += 14;
+            y += 10;
         }
         drawButton(g, backButton(), "Kembali", hover);
     }
@@ -145,7 +149,7 @@ public class PauseMenu {
     /** Menggambar teks dengan pemotongan baris; baris lanjutan menjorok. @return y berikutnya */
     private int drawWrapped(Graphics2D g, String text, int x, int y, int maxWidth) {
         FontMetrics fm = g.getFontMetrics();
-        int lineHeight = fm.getHeight() + 6;
+        int lineHeight = fm.getHeight() + 5;
         int indent = fm.stringWidth("- ");
         List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();

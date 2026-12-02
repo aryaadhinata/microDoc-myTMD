@@ -24,7 +24,9 @@ java -cp out Main
   - Bila tidak ada dokter yang sibuk, musuh mengejar dokter yang dekat.
 - Satu impact hilang setelah **3 serangan** (satu tahap animasi per serangan).
 - Setiap musuh yang kalah memberi poin **Achievement**. Impact tidak memberi poin.
-- Spawn dokter: pilih kartu (atau tombol 1-3), lalu klik tempat kosong. Klik kanan untuk batal.
+- **Hanya Dokter Tipe 1 yang bisa dibuat**: pilih kartu 1 (atau tombol `1`), lalu klik tempat kosong. Klik kanan untuk batal.
+- **Upgrade berurutan**: klik dokter untuk memilihnya (cincin emas), lalu tekan `2` atau klik kartu 2 untuk naik ke Tipe 2, kemudian `3` ke Tipe 3. Tidak bisa melompat dari Tipe 1 langsung ke Tipe 3. Upgrade memulihkan HP penuh sesuai tingkat baru.
+- Setiap stage dibuka dengan animasi **hero**: layar gelap, muncul "STAGE n", lalu "WAVE 1/3". Permainan baru berjalan setelah animasi selesai (4 detik). Banner "WAVE n/3" muncul lagi saat wave berganti.
 - Satu stage berisi 3 wave, makin banyak dan makin agresif:
   - Wave 1 didominasi **bakteri**, wave 2 **virus**, wave 3 **impostor**.
   - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh lebih agresif.
@@ -34,12 +36,13 @@ java -cp out Main
 
 | Dokter | Sprite | Biaya | Damage | HP |
 |---|---|---|---|---|
-| Tipe 1 | Doctor_ver1 | 50 | 25 | 160 |
-| Tipe 2 | Doctor_ver2 | 100 | 45 | 240 |
-| Tipe 3 | Doctor_ver3 | 175 | 80 | 340 |
+| Tipe 1 | Doctor_ver1 | 50 (membuat) | 25 | 160 |
+| Tipe 2 | Doctor_ver2 | 75 (upgrade dari Tipe 1) | 45 | 240 |
+| Tipe 3 | Doctor_ver3 | 125 (upgrade dari Tipe 2) | 80 | 340 |
 
 `attack.png` adalah serangan dokter, `impact.png` adalah jejak yang ditinggalkan musuh.
 1 unit = 1 piksel sprite asli (lihat `Arena.UNIT`).
+Bayangan digambar di bawah kaki: pusat elips 5,5 piksel sprite lebih rendah dari pusat sprite dokter, dan 13 piksel sprite di bawah pusat sprite musuh (`DOCTOR_SHADOW_Y`, `VIRUS_SHADOW_Y`, `SHADOW_OPACITY` di `GamePanel`).
 Angka keseimbangan ada di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`. Keagresifan musuh per wave dan stage ada di `WaveManager`.
 
 ## Struktur

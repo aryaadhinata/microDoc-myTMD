@@ -14,8 +14,14 @@ public class GameWorld {
     public static final int INITIAL_DOCTORS = 3;
     /** Game over bila jumlah impact di peta mencapai angka ini. */
     public static final int IMPACT_LIMIT = 15;
+    /** Lama animasi pembuka stage (frame): layar gelap, pop-up Stage lalu Wave. */
+    public static final int INTRO_FRAMES = 240;
+    /** Lama banner "Wave n/3" di tengah stage (frame). */
+    public static final int WAVE_BANNER_FRAMES = 120;
     /** Setengah lebar area klik di sekitar sasaran. */
     private static final int CLICK_RADIUS = 48;
+    /** Tambahan area klik di sekeliling dokter. */
+    private static final int DOCTOR_CLICK_MARGIN = 12;
 
     private final List<Doctor> doctors = new ArrayList<>();
     private final List<Virus> viruses = new ArrayList<>();
@@ -24,7 +30,10 @@ public class GameWorld {
     private final Random random;
     private int achievementScore;
     private int currentStage = 1;
-    private GameState state = GameState.PLAYING;
+    private GameState state = GameState.INTRO;
+    private Doctor selectedDoctor;
+    private int introAge;
+    private int waveBannerAge = -1;
 
     public GameWorld() {
         this(new Random());
@@ -66,7 +75,10 @@ public class GameWorld {
     }
 
     private void clearArena() {
-        state = GameState.PLAYING;
+        state = GameState.INTRO;
+        introAge = 0;
+        waveBannerAge = -1;
+        selectedDoctor = null;
         viruses.clear();
         impacts.clear();
         effects.clear();
@@ -143,9 +155,9 @@ public class GameWorld {
         return best;
     }
 
-    /** Skor cukup, posisi di dalam arena, dan tidak menimpa karakter lain. */
+    /** Hanya tipe 1; skor cukup, posisi di dalam arena, dan tidak menimpa karakter lain. */
     public boolean canPlaceDoctor(DoctorType type, int centerX, int centerY) {
-        if (achievementScore < type.getSpawnCost()) {
+        if (!type.isSpawnable() || achievementScore < type.getCost()) {
             return false;
         }
         Rectangle area = new Rectangle(
@@ -172,9 +184,89 @@ public class GameWorld {
         if (!canPlaceDoctor(type, centerX, centerY)) {
             return false;
         }
-        achievementScore -= type.getSpawnCost();
+        achievementScore -= type.getCost();
         doctors.add(new Doctor(type, centerX, centerY));
         return true;
+    }
+
+    /** Dokter di bawah kursor (area klik sedikit lebih luas dari hitbox), atau null. */
+    public Doctor findDoctorAt(int x, int y) {
+        Doctor best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Doctor doctor : doctors) {
+            Rectangle area = new Rectangle(doctor.getHitbox());
+            area.grow(DOCTOR_CLICK_MARGIN, DOCTOR_CLICK_MARGIN);
+            double distance = Math.hypot(doctor.getCenterX() - x, doctor.getCenterY() - y);
+            if (area.contains(x, y) && distance < bestDistance) {
+                best = doctor;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /** Memilih dokter untuk di-upgrade; null membatalkan pilihan. */
+    public void selectDoctor(Doctor doctor) {
+        selectedDoctor = doctor;
+    }
+
+    public Doctor getSelectedDoctor() {
+        return selectedDoctor;
+    }
+
+    /** Pilihan dilepas bila dokternya sudah tumbang atau tidak ada lagi. */
+    public void validateSelection() {
+        if (selectedDoctor != null && (selectedDoctor.isDead() || !doctors.contains(selectedDoctor))) {
+            selectedDoctor = null;
+        }
+    }
+
+    /**
+     * Upgrade dokter terpilih menuju {@code target}. Hanya boleh naik satu
+     * tingkat dari tipenya sekarang (tidak bisa melompati tipe 2), dan skor
+     * harus cukup.
+     */
+    public boolean canUpgradeSelected(DoctorType target) {
+        return selectedDoctor != null && !selectedDoctor.isDead()
+                && selectedDoctor.getType().next() == target
+                && achievementScore >= target.getCost();
+    }
+
+    public boolean upgradeSelected(DoctorType target) {
+        if (!canUpgradeSelected(target)) {
+            return false;
+        }
+        achievementScore -= target.getCost();
+        selectedDoctor.upgrade();
+        return true;
+    }
+
+    // ---------------- Banner Stage / Wave ----------------
+
+    /** Maju satu frame pada animasi pembuka; selesai berarti permainan dimulai. */
+    public void tickIntro() {
+        if (++introAge >= INTRO_FRAMES) {
+            state = GameState.PLAYING;
+        }
+    }
+
+    public int getIntroAge() {
+        return introAge;
+    }
+
+    public void startWaveBanner() {
+        waveBannerAge = 0;
+    }
+
+    public void tickWaveBanner() {
+        if (waveBannerAge >= 0 && ++waveBannerAge >= WAVE_BANNER_FRAMES) {
+            waveBannerAge = -1;
+        }
+    }
+
+    /** Usia banner wave, atau -1 bila tidak tampil. */
+    public int getWaveBannerAge() {
+        return waveBannerAge;
     }
 
     /**

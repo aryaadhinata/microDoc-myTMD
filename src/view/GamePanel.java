@@ -11,6 +11,7 @@ import model.GameWorld;
 import model.Impact;
 import model.Virus;
 import model.WaveManager;
+import presenter.ClickResult;
 import presenter.GamePresenter;
 
 import javax.swing.AbstractAction;
@@ -20,6 +21,7 @@ import javax.swing.SwingUtilities;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -43,6 +45,18 @@ public class GamePanel extends JPanel implements GameView {
     private static final int VIEW_WIDTH = Arena.WIDTH;
     private static final int VIEW_HEIGHT = HUD_HEIGHT + Arena.HEIGHT + SHOP_HEIGHT;
     private static final int SPRITE = 96;
+    /** Piksel layar per piksel sprite (frame 32x32 digambar 96x96). */
+    private static final double UNIT = SPRITE / 32.0;
+    /**
+     * Pusat bayangan dokter, dalam piksel sprite dari tepi atas frame. Kaki dokter
+     * berada di sekitar y=27,5, jadi bayangan berpusat 5,5 px di bawah posisi
+     * awalnya (y=20) agar tepat di bawah kaki.
+     */
+    private static final double DOCTOR_SHADOW_Y = 25.5;
+    /** Pusat bayangan musuh: 13 px di bawah titik tengah sprite (y=16). */
+    private static final double VIRUS_SHADOW_Y = 16 + 13;
+    private static final int DOCTOR_SHADOW_WIDTH = 80;
+    private static final float SHADOW_OPACITY = 0.45f;
     private static final int CARD_WIDTH = 328;
     private static final int CARD_GAP = 12;
     private static final int CARD_START_X = 8;
@@ -60,6 +74,7 @@ public class GamePanel extends JPanel implements GameView {
     private final Font hudFont;
     private final Font hintFont;
     private final Font cardFont;
+    private final HeroBanner heroBanner;
     private GamePresenter presenter;
 
     private volatile int hudScore;
@@ -79,6 +94,7 @@ public class GamePanel extends JPanel implements GameView {
         this.hintFont = assets.font(16);
         this.cardFont = assets.font(12);
         this.pauseMenu = new PauseMenu(assets, VIEW_WIDTH, VIEW_HEIGHT);
+        this.heroBanner = new HeroBanner(assets, VIEW_WIDTH, VIEW_HEIGHT);
         setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
         setBackground(Color.BLACK);
 
@@ -86,8 +102,8 @@ public class GamePanel extends JPanel implements GameView {
             @Override
             public void mousePressed(MouseEvent e) {
                 if (e.getButton() == MouseEvent.BUTTON3) {
-                    if (!isPaused()) {
-                        select(null);
+                    if (isPlaying()) {
+                        cancel();
                     }
                 } else if (e.getButton() == MouseEvent.BUTTON1) {
                     handleClick(toLogical(e.getPoint()));
@@ -143,8 +159,8 @@ public class GamePanel extends JPanel implements GameView {
         for (DoctorType type : DoctorType.values()) {
             char key = (char) ('1' + type.ordinal());
             bind(KeyStroke.getKeyStroke(key), "select-" + type.name(), () -> {
-                if (!isPaused() && overlay == Overlay.NONE) {
-                    toggle(type);
+                if (overlay == Overlay.NONE && isPlaying()) {
+                    useCard(type);
                 }
             });
         }
@@ -163,6 +179,29 @@ public class GamePanel extends JPanel implements GameView {
     private boolean isPaused() {
         synchronized (world) {
             return world.getState() == GameState.PAUSED;
+        }
+    }
+
+    private boolean isPlaying() {
+        synchronized (world) {
+            return world.getState() == GameState.PLAYING;
+        }
+    }
+
+    /** Kartu 1 memasuki mode spawn; kartu 2 dan 3 meng-upgrade dokter terpilih. */
+    private void useCard(DoctorType type) {
+        if (type.isSpawnable()) {
+            toggle(type);
+        } else if (presenter != null) {
+            presenter.onUpgradeRequested(type);
+        }
+    }
+
+    /** Klik kanan: keluar dari mode spawn dan melepas pilihan dokter. */
+    private void cancel() {
+        selected = null;
+        if (presenter != null) {
+            presenter.onCancelRequested();
         }
     }
 
@@ -201,15 +240,18 @@ public class GamePanel extends JPanel implements GameView {
             presenter.onContinueRequested();
             return;
         }
+        if (!isPlaying()) {
+            return; // animasi pembuka stage
+        }
         if (p.y >= HUD_HEIGHT + Arena.HEIGHT) {
             for (DoctorType type : DoctorType.values()) {
                 int x = cardX(type.ordinal());
                 if (p.x >= x && p.x < x + CARD_WIDTH) {
-                    toggle(type);
+                    useCard(type);
                 }
             }
         } else if (p.y >= HUD_HEIGHT) {
-            if (presenter.onArenaClicked(p.x, p.y - HUD_HEIGHT)) {
+            if (presenter.onArenaClicked(p.x, p.y - HUD_HEIGHT) == ClickResult.SPAWNED) {
                 selected = null;
             }
         }
@@ -259,12 +301,25 @@ public class GamePanel extends JPanel implements GameView {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                 RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+        GameState state;
+        int introAge;
+        int waveBannerAge;
         synchronized (world) {
             drawHud(g);
             Graphics2D arena = (Graphics2D) g.create(0, HUD_HEIGHT, Arena.WIDTH, Arena.HEIGHT);
             drawArena(arena);
             arena.dispose();
             drawShop(g);
+            state = world.getState();
+            introAge = world.getIntroAge();
+            waveBannerAge = world.getWaveBannerAge();
+        }
+        if (state == GameState.INTRO) {
+            heroBanner.drawStageIntro(g, hudStage, hudWave, WaveManager.MAX_WAVE,
+                    introAge, GameWorld.INTRO_FRAMES);
+        } else if (waveBannerAge >= 0) {
+            heroBanner.drawWaveBanner(g, hudWave, WaveManager.MAX_WAVE,
+                    waveBannerAge, GameWorld.WAVE_BANNER_FRAMES);
         }
         drawOverlay(g);
         if (isPaused()) {
@@ -281,11 +336,9 @@ public class GamePanel extends JPanel implements GameView {
         g.setColor(GOLD);
         g.drawString("Achievement: " + hudScore, 20, 38);
         g.setColor(Color.WHITE);
-        g.drawString("Stage " + hudStage + "/" + GameWorld.MAX_STAGE, 270, 38);
-        g.drawString("Wave " + hudWave + "/" + WaveManager.MAX_WAVE, 420, 38);
         int impacts = world.getImpacts().size();
         g.setColor(impacts >= GameWorld.IMPACT_LIMIT * 2 / 3 ? new Color(255, 90, 90) : Color.WHITE);
-        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, 560, 38);
+        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, 330, 38);
         g.setFont(cardFont);
         g.setColor(Color.LIGHT_GRAY);
         g.drawString("Esc: Jeda", 900, 37);
@@ -300,6 +353,7 @@ public class GamePanel extends JPanel implements GameView {
                     (int) impact.getCenterX() - 40, (int) impact.getCenterY() - 40, 80, 80, null);
         }
         drawTargetMarkers(g);
+        drawDoctorMarkers(g);
         // Karakter yang lebih bawah digambar belakangan agar tampak di depan.
         Stream.concat(world.getDoctors().stream(), world.getViruses().stream())
                 .sorted(Comparator.comparingDouble(Entity::getCenterY))
@@ -326,6 +380,35 @@ public class GamePanel extends JPanel implements GameView {
             if (pointed != null) {
                 g.setColor(Color.WHITE);
                 drawRing(g, pointed);
+            }
+        }
+    }
+
+    /** Cincin emas: dokter terpilih. Putih: dokter di bawah kursor. Kilatan: baru di-upgrade. */
+    private void drawDoctorMarkers(Graphics2D g) {
+        g.setStroke(new BasicStroke(3));
+        Doctor chosen = world.getSelectedDoctor();
+        if (chosen != null) {
+            g.setColor(GOLD);
+            drawRing(g, chosen);
+        }
+        if (hover != null && selected == null && hover.y >= HUD_HEIGHT
+                && hover.y < HUD_HEIGHT + Arena.HEIGHT
+                && world.findTargetAt(hover.x, hover.y - HUD_HEIGHT) == null) {
+            Doctor pointed = world.findDoctorAt(hover.x, hover.y - HUD_HEIGHT);
+            if (pointed != null && pointed != chosen) {
+                g.setColor(new Color(255, 255, 255, 190));
+                drawRing(g, pointed);
+            }
+        }
+        for (Doctor doctor : world.getDoctors()) {
+            if (doctor.isFlashingUpgrade()) {
+                double t = doctor.getUpgradeFlashProgress();
+                int radius = (int) (30 + 50 * t);
+                g.setColor(new Color(255, 214, 80, (int) (230 * (1 - t))));
+                g.setStroke(new BasicStroke(4));
+                g.drawOval((int) doctor.getCenterX() - radius,
+                        (int) doctor.getCenterY() - radius, radius * 2, radius * 2);
             }
         }
     }
@@ -359,7 +442,7 @@ public class GamePanel extends JPanel implements GameView {
         }
         int x = (int) entity.getCenterX() - SPRITE / 2;
         int y = (int) entity.getCenterY() - SPRITE / 2;
-        g.drawImage(assets.shadow(), x + 8, y + 20, SPRITE - 16, SPRITE - 16, null);
+        drawShadow(g, entity, x, y, 1.0);
         if (entity instanceof Doctor doctor) {
             if (doctor.isHurt()) {
                 g.setColor(new Color(230, 30, 30, 110));
@@ -378,6 +461,23 @@ public class GamePanel extends JPanel implements GameView {
         g.fillRect(barX + 1, y + 3, (barWidth - 2) * entity.getHp() / entity.getMaxHp(), 4);
     }
 
+    /**
+     * Bayangan tanah. Gambar Shadow.png berukuran 32x32 dengan elips berpusat di
+     * (16,16), jadi digeser agar pusat elips jatuh di titik yang diinginkan.
+     */
+    private void drawShadow(Graphics2D g, Entity entity, int spriteX, int spriteY, double scale) {
+        boolean doctor = entity instanceof Doctor;
+        int width = doctor ? DOCTOR_SHADOW_WIDTH
+                : assets.virusShadowWidth(((Virus) entity).getType());
+        int size = (int) Math.round(width * scale);
+        int centerX = spriteX + SPRITE / 2;
+        int centerY = spriteY + (int) Math.round((doctor ? DOCTOR_SHADOW_Y : VIRUS_SHADOW_Y) * UNIT);
+        Composite old = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, SHADOW_OPACITY));
+        g.drawImage(assets.shadow(), centerX - size / 2, centerY - size / 2, size, size, null);
+        g.setComposite(old);
+    }
+
     private BufferedImage virusFrame(Virus virus) {
         BufferedImage[] frames = assets.virus(virus.getType());
         return frames[(virus.getAnimationTick() / 15) % frames.length];
@@ -388,6 +488,8 @@ public class GamePanel extends JPanel implements GameView {
         double t = virus.getSpawnProgress() - 1;
         double scale = Math.max(0, 1 + 2.7 * t * t * t + 1.7 * t * t);
         int size = (int) (SPRITE * scale);
+        drawShadow(g, virus, (int) virus.getCenterX() - SPRITE / 2,
+                (int) virus.getCenterY() - SPRITE / 2, scale);
         Graphics2D copy = (Graphics2D) g.create();
         copy.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                 (float) (0.3 + 0.7 * virus.getSpawnProgress())));
@@ -417,27 +519,44 @@ public class GamePanel extends JPanel implements GameView {
         return CARD_START_X + index * (CARD_WIDTH + CARD_GAP);
     }
 
+    /** Kartu 1: buat dokter tipe 1. Kartu 2 dan 3: upgrade dokter yang sedang dipilih. */
     private void drawShop(Graphics2D g) {
         int top = HUD_HEIGHT + Arena.HEIGHT;
         g.setColor(BAR_COLOR);
         g.fillRect(0, top, VIEW_WIDTH, SHOP_HEIGHT);
+        Doctor chosen = world.getSelectedDoctor();
         for (DoctorType type : DoctorType.values()) {
             int x = cardX(type.ordinal());
-            boolean affordable = world.getAchievementScore() >= type.getSpawnCost();
-            g.setColor(affordable ? new Color(70, 80, 115) : new Color(48, 50, 62));
+            boolean spawnCard = type.isSpawnable();
+            boolean fits = spawnCard || (chosen != null && chosen.getType() == type.previous());
+            boolean usable = fits && world.getAchievementScore() >= type.getCost();
+            g.setColor(usable ? new Color(70, 80, 115) : new Color(48, 50, 62));
             g.fillRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
-            if (type == selected) {
+            if (spawnCard && type == selected) {
                 g.setColor(GOLD);
                 g.setStroke(new BasicStroke(3));
                 g.drawRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
             }
-            g.drawImage(assets.doctor(type)[0], x + 4, top + 16, 64, 64, null);
+            Graphics2D icon = (Graphics2D) g.create();
+            if (!fits) {
+                icon.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+            }
+            icon.drawImage(assets.doctor(type)[0], x + 4, top + 16, 64, 64, null);
+            icon.dispose();
+
             g.setFont(cardFont);
-            g.setColor(Color.WHITE);
-            g.drawString((type.ordinal() + 1) + ". " + type.getDisplayName(), x + 72, top + 34);
-            g.setColor(affordable ? GOLD : Color.GRAY);
-            g.drawString("Biaya " + type.getSpawnCost(), x + 72, top + 54);
-            g.setColor(Color.LIGHT_GRAY);
+            g.setColor(fits ? Color.WHITE : Color.GRAY);
+            String verb = spawnCard ? "Buat " : "Upgrade ";
+            g.drawString((type.ordinal() + 1) + ". " + verb + "Tipe " + (type.ordinal() + 1),
+                    x + 72, top + 34);
+            if (fits) {
+                g.setColor(usable ? GOLD : Color.GRAY);
+                g.drawString("Biaya " + type.getCost(), x + 72, top + 54);
+            } else {
+                g.setColor(Color.GRAY);
+                g.drawString("Pilih dokter Tipe " + (type.previous().ordinal() + 1), x + 72, top + 54);
+            }
+            g.setColor(fits ? Color.LIGHT_GRAY : Color.GRAY);
             g.drawString("Damage " + type.getDamage() + "   HP " + type.getMaxHp(), x + 72, top + 74);
         }
     }

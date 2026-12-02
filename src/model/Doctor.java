@@ -8,12 +8,14 @@ public class Doctor extends Entity {
     public static final int HITBOX_HEIGHT = 64;
     private static final double ROAM_SPEED_FACTOR = 0.35;
     private static final int HURT_DURATION = 20;
+    public static final int UPGRADE_FLASH_DURATION = 40;
 
-    private final DoctorType type;
+    private DoctorType type;
     private Entity target;
     private int cooldown;
     private int restTimer;
     private int hurtTimer;
+    private int upgradeFlash;
     private double roamX;
     private double roamY;
     private boolean hasRoamPoint;
@@ -45,6 +47,9 @@ public class Doctor extends Entity {
         }
         if (hurtTimer > 0) {
             hurtTimer--;
+        }
+        if (upgradeFlash > 0) {
+            upgradeFlash--;
         }
         moving = false;
         if (target != null && target.isDead()) {
@@ -105,6 +110,27 @@ public class Doctor extends Entity {
     public void takeDamage(int damage) {
         super.takeDamage(damage);
         hurtTimer = HURT_DURATION;
+    }
+
+    /** Naik satu tingkat dan pulih penuh sesuai HP tingkat baru. */
+    public void upgrade() {
+        DoctorType next = type.next();
+        if (next == null) {
+            throw new IllegalStateException("Sudah tingkat tertinggi");
+        }
+        type = next;
+        maxHp = next.getMaxHp();
+        hp = maxHp;
+        upgradeFlash = UPGRADE_FLASH_DURATION;
+    }
+
+    public boolean isFlashingUpgrade() {
+        return upgradeFlash > 0;
+    }
+
+    /** Kemajuan kilatan upgrade, 0.0 (baru mulai) sampai 1.0 (selesai). */
+    public double getUpgradeFlashProgress() {
+        return 1.0 - upgradeFlash / (double) UPGRADE_FLASH_DURATION;
     }
 
     public boolean isHurt() {

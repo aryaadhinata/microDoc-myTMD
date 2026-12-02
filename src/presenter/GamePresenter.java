@@ -21,6 +21,8 @@ public class GamePresenter implements Runnable {
     private final GameView view;
     /** Tipe yang sedang akan di-spawn; null bila tidak dalam mode spawn. */
     private DoctorType selectedType;
+    /** Wave yang bannernya sudah ditampilkan. */
+    private int shownWave = 1;
     private volatile boolean running;
 
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view) {
@@ -66,15 +68,24 @@ public class GamePresenter implements Runnable {
     /** Satu frame permainan. */
     public void update() {
         synchronized (world) {
-            if (world.getState() == GameState.PLAYING) {
-                spawnEnemies();
-                updateDoctors();
-                updateViruses();
-                updateImpacts();
-                updateEffects();
-                removeDeadEntities();
-                refreshHud();
-                checkEndConditions();
+            switch (world.getState()) {
+                case INTRO -> {
+                    refreshHud();
+                    world.tickIntro();
+                }
+                case PLAYING -> {
+                    trackWaveBanner();
+                    world.tickWaveBanner();
+                    spawnEnemies();
+                    updateDoctors();
+                    updateViruses();
+                    updateImpacts();
+                    updateEffects();
+                    removeDeadEntities();
+                    refreshHud();
+                    checkEndConditions();
+                }
+                default -> { }
             }
         }
         view.render();
@@ -83,16 +94,18 @@ public class GamePresenter implements Runnable {
     // ---------------- Input dari View ----------------
 
     /**
-     * Klik pada musuh atau impact memerintahkan dokter bebas terdekat menyerang.
-     * Klik pada tempat kosong men-spawn dokter bila sedang dalam mode spawn.
-     * Koordinat relatif terhadap arena.
-     *
-     * @return true bila sebuah dokter baru di-spawn
+     * Klik di arena (koordinat relatif terhadap arena):
+     * <ol>
+     * <li>musuh atau impact: dokter bebas terdekat menyerangnya;</li>
+     * <li>mode spawn aktif: meletakkan dokter tipe 1 di tempat kosong;</li>
+     * <li>dokter: memilih dokter itu untuk di-upgrade (klik lagi untuk batal);</li>
+     * <li>tempat kosong: membatalkan pilihan dokter.</li>
+     * </ol>
      */
-    public boolean onArenaClicked(int x, int y) {
+    public ClickResult onArenaClicked(int x, int y) {
         synchronized (world) {
             if (world.getState() != GameState.PLAYING) {
-                return false;
+                return ClickResult.NONE;
             }
             Entity target = world.findTargetAt(x, y);
             if (target != null) {
@@ -100,20 +113,57 @@ public class GamePresenter implements Runnable {
                 if (doctor != null) {
                     doctor.orderAttack(target);
                 }
-                return false;
+                return ClickResult.ATTACK_ORDERED;
             }
-            if (selectedType == null || !world.spawnDoctor(selectedType, x, y)) {
-                return false;
+            if (selectedType != null) {
+                if (!world.spawnDoctor(selectedType, x, y)) {
+                    return ClickResult.NONE;
+                }
+                selectedType = null;
+                refreshHud();
+                return ClickResult.SPAWNED;
             }
-            selectedType = null;
-            refreshHud();
-            return true;
+            Doctor clicked = world.findDoctorAt(x, y);
+            boolean same = clicked != null && clicked == world.getSelectedDoctor();
+            world.selectDoctor(same ? null : clicked);
+            return clicked != null ? ClickResult.DOCTOR_SELECTED : ClickResult.NONE;
         }
     }
 
+    /** Mode spawn. Hanya tipe 1 yang boleh; tipe lain diabaikan. null = keluar dari mode. */
     public void onDoctorTypeSelected(DoctorType type) {
         synchronized (world) {
+            if (type != null && !type.isSpawnable()) {
+                return;
+            }
             selectedType = type;
+            if (type != null) {
+                world.selectDoctor(null);
+            }
+        }
+    }
+
+    /** Klik kanan: keluar dari mode spawn dan melepas pilihan dokter. */
+    public void onCancelRequested() {
+        synchronized (world) {
+            selectedType = null;
+            world.selectDoctor(null);
+        }
+    }
+
+    /**
+     * Upgrade dokter terpilih ke {@code target}. Hanya naik satu tingkat
+     * (tipe 1 ke 2, lalu 2 ke 3) dan membayar biaya upgrade.
+     *
+     * @return true bila berhasil
+     */
+    public boolean onUpgradeRequested(DoctorType target) {
+        synchronized (world) {
+            if (world.getState() != GameState.PLAYING || !world.upgradeSelected(target)) {
+                return false;
+            }
+            refreshHud();
+            return true;
         }
     }
 
@@ -137,7 +187,7 @@ public class GamePresenter implements Runnable {
     public void onContinueRequested() {
         synchronized (world) {
             GameState state = world.getState();
-            if (state == GameState.PLAYING || state == GameState.PAUSED) {
+            if (state == GameState.INTRO || state == GameState.PLAYING || state == GameState.PAUSED) {
                 return;
             }
             boolean nextStage = state == GameState.STAGE_CLEAR
@@ -149,6 +199,7 @@ public class GamePresenter implements Runnable {
             }
             selectedType = null;
             waveManager.startStage(world.getCurrentStage());
+            shownWave = 1;
             refreshHud();
         }
     }
@@ -210,6 +261,18 @@ public class GamePresenter implements Runnable {
         }
         world.getImpacts().removeIf(Impact::isDead);
         world.getDoctors().removeIf(Doctor::isDead);
+        world.validateSelection();
+    }
+
+    /** Banner wave muncul tiap wave berganti (wave 1 sudah tampil di animasi pembuka). */
+    private void trackWaveBanner() {
+        int wave = waveManager.getCurrentWave();
+        if (wave != shownWave) {
+            shownWave = wave;
+            if (wave > 1) {
+                world.startWaveBanner();
+            }
+        }
     }
 
     private void refreshHud() {
@@ -221,7 +284,7 @@ public class GamePresenter implements Runnable {
         // Kalah bila impact memenuhi peta, atau semua dokter tumbang dan skor
         // tidak cukup untuk spawn lagi.
         boolean noDoctorLeft = world.getDoctors().isEmpty()
-                && world.getAchievementScore() < DoctorType.TIPE_1.getSpawnCost();
+                && world.getAchievementScore() < DoctorType.TIPE_1.getCost();
         if (world.isImpactLimitReached() || noDoctorLeft) {
             world.setState(GameState.GAME_OVER);
             view.showGameOver();

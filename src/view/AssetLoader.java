@@ -31,6 +31,7 @@ public class AssetLoader {
     private final BufferedImage[] doctorAttack;
     private final BufferedImage[] impact;
     private final BufferedImage shadow;
+    private final Map<VirusType, Integer> virusShadowWidth = new EnumMap<>(VirusType.class);
     private final Font baseFont;
 
     public AssetLoader() {
@@ -51,6 +52,9 @@ public class AssetLoader {
         doctorAttack = frames("sprites/attack/attack.png");
         impact = frames("sprites/attack/impact.png");
         shadow = silhouette(image("sprites/Shadow.png"));
+        for (VirusType type : VirusType.values()) {
+            virusShadowWidth.put(type, shadowWidthFor(viruses.get(type)[0]));
+        }
         baseFont = loadFont("fonts/PressStart2P-Regular.ttf");
     }
 
@@ -104,17 +108,41 @@ public class AssetLoader {
         return result;
     }
 
-    /** Mengubah gambar bayangan menjadi hitam transparan. */
+    /**
+     * Mengubah gambar bayangan menjadi hitam dengan mempertahankan alpha aslinya;
+     * kelembutan akhir diatur lewat opasitas saat digambar.
+     */
     private static BufferedImage silhouette(BufferedImage source) {
         BufferedImage result = new BufferedImage(
                 source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = result.createGraphics();
-        g.drawImage(source, 0, 0, null);
-        g.setComposite(AlphaComposite.SrcIn);
-        g.setColor(new Color(0, 0, 0, 90));
-        g.fillRect(0, 0, source.getWidth(), source.getHeight());
-        g.dispose();
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                int alpha = source.getRGB(x, y) >>> 24;
+                result.setRGB(x, y, alpha << 24);
+            }
+        }
         return result;
+    }
+
+    /** Lebar bayangan (piksel layar) menurut lebar tubuh sprite, dengan batas wajar. */
+    private static int shadowWidthFor(BufferedImage frame) {
+        int minX = frame.getWidth();
+        int maxX = -1;
+        for (int y = 0; y < frame.getHeight(); y++) {
+            for (int x = 0; x < frame.getWidth(); x++) {
+                if ((frame.getRGB(x, y) >>> 24) > 0) {
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                }
+            }
+        }
+        int bodyWidth = maxX < minX ? FRAME : maxX - minX + 1;
+        return Math.max(56, Math.min(84, (int) (bodyWidth * 3 * 0.9)));
+    }
+
+    /** Lebar bayangan musuh dalam piksel layar. */
+    public int virusShadowWidth(VirusType type) {
+        return virusShadowWidth.get(type);
     }
 
     public BufferedImage[] doctor(DoctorType type) {

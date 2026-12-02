@@ -13,7 +13,7 @@ public abstract class Entity {
     protected final int width;
     protected final int height;
     protected int hp;
-    protected final int maxHp;
+    protected int maxHp;
     private int animationTick;
     private final Rectangle hitbox = new Rectangle();
 
