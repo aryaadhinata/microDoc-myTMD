@@ -6,6 +6,7 @@ import model.Direction;
 import model.DoctorType;
 import model.Effect;
 import model.Entity;
+import model.GameState;
 import model.GameWorld;
 import model.Impact;
 import model.Virus;
@@ -15,6 +16,7 @@ import presenter.GamePresenter;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -25,9 +27,11 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.Comparator;
 import java.util.stream.Stream;
@@ -43,9 +47,6 @@ public class GamePanel extends JPanel implements GameView {
     private static final int CARD_GAP = 12;
     private static final int CARD_START_X = 8;
 
-    private static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 48);
-    private static final Font HUD_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 22);
-    private static final Font CARD_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
     private static final Color BAR_COLOR = new Color(32, 36, 52);
     private static final Color GOLD = new Color(255, 214, 80);
 
@@ -53,6 +54,12 @@ public class GamePanel extends JPanel implements GameView {
 
     private final GameWorld world;
     private final AssetLoader assets;
+    private final SoundPlayer sound;
+    private final PauseMenu pauseMenu;
+    private final Font titleFont;
+    private final Font hudFont;
+    private final Font hintFont;
+    private final Font cardFont;
     private GamePresenter presenter;
 
     private volatile int hudScore;
@@ -63,9 +70,15 @@ public class GamePanel extends JPanel implements GameView {
     private DoctorType selected;
     private Point hover;
 
-    public GamePanel(GameWorld world, AssetLoader assets) {
+    public GamePanel(GameWorld world, AssetLoader assets, SoundPlayer sound) {
         this.world = world;
         this.assets = assets;
+        this.sound = sound;
+        this.titleFont = assets.font(40);
+        this.hudFont = assets.font(14);
+        this.hintFont = assets.font(16);
+        this.cardFont = assets.font(12);
+        this.pauseMenu = new PauseMenu(assets, VIEW_WIDTH, VIEW_HEIGHT);
         setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
         setBackground(Color.BLACK);
 
@@ -73,7 +86,9 @@ public class GamePanel extends JPanel implements GameView {
             @Override
             public void mousePressed(MouseEvent e) {
                 if (e.getButton() == MouseEvent.BUTTON3) {
-                    select(null);
+                    if (!isPaused()) {
+                        select(null);
+                    }
                 } else if (e.getButton() == MouseEvent.BUTTON1) {
                     handleClick(toLogical(e.getPoint()));
                 }
@@ -127,9 +142,28 @@ public class GamePanel extends JPanel implements GameView {
     private void bindKeys() {
         for (DoctorType type : DoctorType.values()) {
             char key = (char) ('1' + type.ordinal());
-            bind(KeyStroke.getKeyStroke(key), "select-" + type.name(), () -> toggle(type));
+            bind(KeyStroke.getKeyStroke(key), "select-" + type.name(), () -> {
+                if (!isPaused() && overlay == Overlay.NONE) {
+                    toggle(type);
+                }
+            });
         }
-        bind(KeyStroke.getKeyStroke("ESCAPE"), "cancel", () -> select(null));
+        bind(KeyStroke.getKeyStroke("ESCAPE"), "pause", this::onEscape);
+    }
+
+    /** Esc: jeda/lanjut; di layar bantuan kembali ke menu jeda. */
+    private void onEscape() {
+        if (presenter == null || overlay != Overlay.NONE || pauseMenu.back()) {
+            return;
+        }
+        pauseMenu.reset();
+        presenter.onPauseToggled();
+    }
+
+    private boolean isPaused() {
+        synchronized (world) {
+            return world.getState() == GameState.PAUSED;
+        }
     }
 
     private void bind(KeyStroke key, String name, Runnable action) {
@@ -157,6 +191,10 @@ public class GamePanel extends JPanel implements GameView {
         if (presenter == null) {
             return;
         }
+        if (isPaused()) {
+            handlePauseClick(p);
+            return;
+        }
         if (overlay != Overlay.NONE) {
             overlay = Overlay.NONE;
             selected = null;
@@ -174,6 +212,23 @@ public class GamePanel extends JPanel implements GameView {
             if (presenter.onArenaClicked(p.x, p.y - HUD_HEIGHT)) {
                 selected = null;
             }
+        }
+    }
+
+    private void handlePauseClick(Point p) {
+        switch (pauseMenu.click(p)) {
+            case RESUME -> {
+                pauseMenu.reset();
+                presenter.onPauseToggled();
+            }
+            case TOGGLE_MUSIC -> sound.toggle();
+            case QUIT -> {
+                Window window = SwingUtilities.getWindowAncestor(this);
+                if (window != null) {
+                    window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
+                }
+            }
+            case NONE -> { }
         }
     }
 
@@ -212,6 +267,9 @@ public class GamePanel extends JPanel implements GameView {
             drawShop(g);
         }
         drawOverlay(g);
+        if (isPaused()) {
+            pauseMenu.draw(g, hover, sound.isPlaying());
+        }
         g.dispose();
         Toolkit.getDefaultToolkit().sync();
     }
@@ -219,18 +277,18 @@ public class GamePanel extends JPanel implements GameView {
     private void drawHud(Graphics2D g) {
         g.setColor(BAR_COLOR);
         g.fillRect(0, 0, VIEW_WIDTH, HUD_HEIGHT);
-        g.setFont(HUD_FONT);
+        g.setFont(hudFont);
         g.setColor(GOLD);
-        g.drawString("Achievement: " + hudScore, 20, 40);
+        g.drawString("Achievement: " + hudScore, 20, 38);
         g.setColor(Color.WHITE);
-        g.drawString("Stage " + hudStage + "/" + GameWorld.MAX_STAGE, 300, 40);
-        g.drawString("Wave " + hudWave + "/" + WaveManager.MAX_WAVE, 420, 40);
+        g.drawString("Stage " + hudStage + "/" + GameWorld.MAX_STAGE, 270, 38);
+        g.drawString("Wave " + hudWave + "/" + WaveManager.MAX_WAVE, 420, 38);
         int impacts = world.getImpacts().size();
         g.setColor(impacts >= GameWorld.IMPACT_LIMIT * 2 / 3 ? new Color(255, 90, 90) : Color.WHITE);
-        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, 540, 40);
-        g.setFont(CARD_FONT);
+        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, 560, 38);
+        g.setFont(cardFont);
         g.setColor(Color.LIGHT_GRAY);
-        g.drawString("Klik musuh/impact: serang   1-3: spawn   M: musik", 690, 37);
+        g.drawString("Esc: Jeda", 900, 37);
     }
 
     private void drawArena(Graphics2D g) {
@@ -374,7 +432,7 @@ public class GamePanel extends JPanel implements GameView {
                 g.drawRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
             }
             g.drawImage(assets.doctor(type)[0], x + 4, top + 16, 64, 64, null);
-            g.setFont(CARD_FONT);
+            g.setFont(cardFont);
             g.setColor(Color.WHITE);
             g.drawString((type.ordinal() + 1) + ". " + type.getDisplayName(), x + 72, top + 34);
             g.setColor(affordable ? GOLD : Color.GRAY);
@@ -409,10 +467,10 @@ public class GamePanel extends JPanel implements GameView {
             title = "SEMUA STAGE SELESAI!";
             hint = "Klik untuk bermain lagi";
         }
-        g.setFont(TITLE_FONT);
+        g.setFont(titleFont);
         g.setColor(current == Overlay.GAME_OVER ? new Color(255, 100, 100) : GOLD);
         drawCentered(g, title, VIEW_HEIGHT / 2 - 10);
-        g.setFont(HUD_FONT);
+        g.setFont(hintFont);
         g.setColor(Color.WHITE);
         drawCentered(g, hint, VIEW_HEIGHT / 2 + 36);
     }

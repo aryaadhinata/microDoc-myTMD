@@ -45,14 +45,51 @@ public class GameWorld {
         }
     }
 
-    /** Mengosongkan arena untuk stage baru. Skor tidak diubah. */
-    public void startStage(int stage) {
-        currentStage = stage;
+    /**
+     * Pindah ke stage berikutnya. Musuh, impact, dan efek dibersihkan, tetapi
+     * dokter (termasuk HP dan skor) dibawa terus.
+     */
+    public void startNextStage() {
+        currentStage++;
+        clearArena();
+        for (Doctor doctor : doctors) {
+            doctor.clearTarget();
+        }
+    }
+
+    /** Permainan baru dari Stage 1: skor 0 dan tiga dokter awal. */
+    public void restart() {
+        currentStage = 1;
+        achievementScore = 0;
+        clearArena();
+        setupInitialDoctors();
+    }
+
+    private void clearArena() {
         state = GameState.PLAYING;
         viruses.clear();
         impacts.clear();
         effects.clear();
-        setupInitialDoctors();
+    }
+
+    /** Dokter yang sedang menyerang musuh ini, atau null. */
+    public Doctor findAttackerOf(Virus virus) {
+        for (Doctor doctor : doctors) {
+            if (doctor.getTarget() == virus && !doctor.isDead()) {
+                return doctor;
+            }
+        }
+        return null;
+    }
+
+    /** True bila ada dokter yang sedang sibuk melawan musuh. */
+    public boolean isAnyDoctorFighting() {
+        for (Doctor doctor : doctors) {
+            if (doctor.isFighting() && !doctor.isDead()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sasaran di bawah kursor: musuh didahulukan, lalu impact. Bisa null. */

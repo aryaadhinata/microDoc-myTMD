@@ -14,13 +14,17 @@ public class WaveManager {
     private static final int WAVE_BREAK = 180;
     private static final int SPAWN_ATTEMPTS = 30;
 
-    // Jumlah musuh per wave: {bakteri, virus, impostor}
+    // Jumlah musuh per wave: {bakteri, virus, impostor}.
+    // Wave 1 didominasi bakteri, wave 2 virus, wave 3 impostor; tiap wave lebih banyak.
     private static final int[][] COMPOSITION = {
-            {5, 0, 0},
-            {6, 3, 1},
-            {7, 4, 2}
+            {7, 2, 0},
+            {3, 7, 2},
+            {2, 4, 9}
     };
-    private static final int[] SPAWN_INTERVAL = {210, 180, 150};
+    private static final int[] SPAWN_INTERVAL = {150, 120, 100};
+    /** Pengali keagresifan musuh per wave (lihat Virus). */
+    private static final double[] WAVE_AGGRESSION = {1.0, 1.25, 1.5};
+    private static final double STAGE_AGGRESSION_STEP = 0.3;
 
     private final Random random;
     private final ArrayDeque<VirusType> queue = new ArrayDeque<>();
@@ -103,7 +107,8 @@ public class WaveManager {
         double multiplier = (1.0 + 0.2 * (currentWave - 1)) * (1.0 + 0.3 * (stage - 1));
         int hp = (int) Math.round(type.getBaseHp() * multiplier);
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
-            Virus virus = new Virus(type, Arena.randomX(random), Arena.randomY(random), hp);
+            Virus virus = new Virus(type, Arena.randomX(random), Arena.randomY(random),
+                    hp, getAggression());
             if (isFarEnough(virus, doctors) && isFarEnough(virus, viruses)) {
                 return virus;
             }
@@ -118,6 +123,11 @@ public class WaveManager {
             }
         }
         return true;
+    }
+
+    /** Keagresifan musuh pada wave dan stage saat ini. */
+    public double getAggression() {
+        return WAVE_AGGRESSION[currentWave - 1] * (1.0 + STAGE_AGGRESSION_STEP * (stage - 1));
     }
 
     public int getCurrentWave() {

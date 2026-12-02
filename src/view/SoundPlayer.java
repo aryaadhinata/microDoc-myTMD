@@ -28,6 +28,10 @@ public class SoundPlayer {
         }
     }
 
+    public boolean isPlaying() {
+        return clip != null && clip.isRunning();
+    }
+
     public void toggle() {
         if (clip == null) {
             return;

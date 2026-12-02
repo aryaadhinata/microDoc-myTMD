@@ -117,21 +117,38 @@ public class GamePresenter implements Runnable {
         }
     }
 
-    /** Dipanggil setelah layar Stage Clear atau Game Over diklik. */
-    public void onContinueRequested() {
+    /** Esc: jeda permainan, atau lanjutkan bila sedang dijeda. */
+    public void onPauseToggled() {
         synchronized (world) {
             if (world.getState() == GameState.PLAYING) {
+                world.setState(GameState.PAUSED);
+            } else if (world.getState() == GameState.PAUSED) {
+                world.setState(GameState.PLAYING);
+            }
+        }
+        view.render();
+    }
+
+    /**
+     * Dipanggil setelah layar Stage Clear atau Game Over diklik.
+     * Stage Clear lanjut ke stage berikutnya dengan dokter yang sama; selain itu
+     * permainan diulang dari Stage 1.
+     */
+    public void onContinueRequested() {
+        synchronized (world) {
+            GameState state = world.getState();
+            if (state == GameState.PLAYING || state == GameState.PAUSED) {
                 return;
             }
-            boolean nextStage = world.getState() == GameState.STAGE_CLEAR
+            boolean nextStage = state == GameState.STAGE_CLEAR
                     && world.getCurrentStage() < GameWorld.MAX_STAGE;
-            int stage = nextStage ? world.getCurrentStage() + 1 : 1;
-            if (!nextStage) {
-                world.resetAchievement();
+            if (nextStage) {
+                world.startNextStage();
+            } else {
+                world.restart();
             }
-            world.startStage(stage);
             selectedType = null;
-            waveManager.startStage(stage);
+            waveManager.startStage(world.getCurrentStage());
             refreshHud();
         }
     }
@@ -156,12 +173,14 @@ public class GamePresenter implements Runnable {
     }
 
     private void updateViruses() {
+        boolean distracted = world.isAnyDoctorFighting();
         for (Virus virus : world.getViruses()) {
             virus.tickAnimation();
             if (virus.isDead()) {
                 continue;
             }
-            virus.update(world.findNearestDoctor(virus), world.getRandom());
+            virus.update(world.findAttackerOf(virus), world.findNearestDoctor(virus),
+                    distracted, world.getRandom());
             if (virus.isReadyToDropImpact() && world.dropImpact(virus)) {
                 virus.resetImpactTimer();
             }

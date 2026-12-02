@@ -7,6 +7,8 @@ import model.VirusType;
 import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
 import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -29,6 +31,7 @@ public class AssetLoader {
     private final BufferedImage[] doctorAttack;
     private final BufferedImage[] impact;
     private final BufferedImage shadow;
+    private final Font baseFont;
 
     public AssetLoader() {
         BufferedImage[] ver1 = frames("sprites/doctor/Doctor_ver1.png");
@@ -48,6 +51,22 @@ public class AssetLoader {
         doctorAttack = frames("sprites/attack/attack.png");
         impact = frames("sprites/attack/impact.png");
         shadow = silhouette(image("sprites/Shadow.png"));
+        baseFont = loadFont("fonts/PressStart2P-Regular.ttf");
+    }
+
+    /** Font pixel Press Start 2P (OFL, Google Fonts). Bila gagal dimuat, memakai font bawaan. */
+    private static Font loadFont(String path) {
+        try (InputStream in = resource(path).openStream()) {
+            return Font.createFont(Font.TRUETYPE_FONT, in);
+        } catch (IOException | FontFormatException | RuntimeException e) {
+            System.err.println("Font pixel tidak dimuat, memakai font bawaan: " + e.getMessage());
+            return new Font(Font.SANS_SERIF, Font.PLAIN, 12);
+        }
+    }
+
+    /** Ukuran dalam piksel; kelipatan 8 paling tajam, tetapi ukuran lain tetap terbaca. */
+    public Font font(float size) {
+        return baseFont.deriveFont(Font.PLAIN, size);
     }
 
     /** Cari di classpath dulu, lalu folder src/assets (bila dijalankan dari root proyek). */

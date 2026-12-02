@@ -5,9 +5,9 @@ package model;
  * (60 frame = 1 detik).
  */
 public enum VirusType {
-    BAKTERI(45, 0.50, 4, 20, 840),
-    VIRUS(25, 0.85, 3, 25, 720),
-    IMPOSTOR(120, 0.35, 8, 45, 960);
+    BAKTERI(45, 0.50, 4, 20, 300),
+    VIRUS(25, 0.85, 3, 25, 240),
+    IMPOSTOR(120, 0.35, 8, 45, 360);
 
     private final int baseHp;
     private final double speed;

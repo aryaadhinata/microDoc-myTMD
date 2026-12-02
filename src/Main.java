@@ -13,8 +13,8 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
             GameWorld world = new GameWorld();
             WaveManager waveManager = new WaveManager();
-            GamePanel panel = new GamePanel(world, new AssetLoader());
             SoundPlayer sound = new SoundPlayer();
+            GamePanel panel = new GamePanel(world, new AssetLoader(), sound);
             MainFrame frame = new MainFrame(panel, sound);
             GamePresenter presenter = new GamePresenter(world, waveManager, panel);
             panel.setPresenter(presenter);

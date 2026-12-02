@@ -3,37 +3,54 @@ package model;
 import java.util.Random;
 
 /**
- * Musuh punya dua tujuan: menyerang dokter yang dekat, dan berkeliling peta
- * sambil meninggalkan impact.
+ * Musuh punya dua tujuan: melawan dokter, dan berkeliling peta sambil
+ * meninggalkan impact. Selama sebuah dokter sibuk melawan musuh lain, musuh
+ * yang tidak sedang dilawan fokus membuat impact (lebih cepat).
  */
 public class Virus extends Entity {
     public static final int HITBOX_SIZE = 64;
     /** Lama animasi pop-up saat muncul. Selama itu musuh belum aktif. */
     public static final int SPAWN_DURATION = 90;
-    /** Dokter dalam jarak ini akan dikejar. */
+    /** Dokter dalam jarak ini (piksel) akan dikejar bila tidak ada yang sibuk. */
     private static final double CHASE_RANGE = 140;
     private static final int ATTACK_INTERVAL = 75;
+    /** Laju penaruhan impact saat fokus (dokter sedang sibuk melawan musuh lain). */
+    private static final int FOCUS_RATE = 2;
 
     private final VirusType type;
+    private final double aggression;
     private int spawnAge;
-    private int attackCooldown = ATTACK_INTERVAL / 2;
+    private int attackCooldown;
     private int impactTimer;
     private double wanderX;
     private double wanderY;
     private boolean hasWanderPoint;
+    private boolean focused;
 
     public Virus(VirusType type, double centerX, double centerY, int hp) {
-        super(centerX, centerY, HITBOX_SIZE, HITBOX_SIZE, hp);
-        this.type = type;
-        this.impactTimer = type.getImpactInterval() / 2;
+        this(type, centerX, centerY, hp, 1.0);
     }
 
     /**
-     * Satu frame: kejar atau serang dokter yang dekat, selain itu berkeliling.
-     *
-     * @param doctor dokter terdekat, boleh null
+     * @param aggression pengali keagresifan (1.0 = dasar). Mempercepat gerak,
+     *                   penaruhan impact, dan serangan, serta memperluas jarak kejar.
      */
-    public void update(Doctor doctor, Random random) {
+    public Virus(VirusType type, double centerX, double centerY, int hp, double aggression) {
+        super(centerX, centerY, HITBOX_SIZE, HITBOX_SIZE, hp);
+        this.type = type;
+        this.aggression = aggression;
+        this.attackCooldown = attackInterval() / 2;
+        this.impactTimer = impactInterval() / 3;
+    }
+
+    /**
+     * Satu frame.
+     *
+     * @param attacker dokter yang sedang menyerang musuh ini (dilawan balik), atau null
+     * @param nearest  dokter terdekat, atau null
+     * @param distracted true bila ada dokter yang sedang sibuk melawan musuh
+     */
+    public void update(Doctor attacker, Doctor nearest, boolean distracted, Random random) {
         if (isSpawning()) {
             spawnAge++;
             return;
@@ -41,27 +58,50 @@ public class Virus extends Entity {
         if (attackCooldown > 0) {
             attackCooldown--;
         }
-        if (impactTimer > 0) {
-            impactTimer--;
+        Doctor foe = attacker;
+        if (foe == null && !distracted && nearest != null
+                && distanceTo(nearest) <= CHASE_RANGE * aggression) {
+            foe = nearest;
         }
-        if (doctor != null && distanceTo(doctor) <= CHASE_RANGE) {
-            hasWanderPoint = false;
-            if (!isInAttackRange(doctor)) {
-                moveToward(doctor, type.getSpeed());
-            } else if (attackCooldown == 0) {
-                doctor.takeDamage(type.getDamage());
-                attackCooldown = ATTACK_INTERVAL;
-            }
+        focused = foe == null && distracted;
+        if (foe != null) {
+            fight(foe);
             return;
+        }
+        makeImpact(random);
+    }
+
+    private void fight(Doctor foe) {
+        hasWanderPoint = false;
+        if (!isInAttackRange(foe)) {
+            moveToward(foe, type.getSpeed() * aggression);
+        } else if (attackCooldown == 0) {
+            foe.takeDamage(type.getDamage());
+            attackCooldown = attackInterval();
+        }
+    }
+
+    /** Berkeliling; penghitung impact berjalan lebih cepat saat fokus. */
+    private void makeImpact(Random random) {
+        if (impactTimer > 0) {
+            impactTimer = Math.max(0, impactTimer - (focused ? FOCUS_RATE : 1));
         }
         if (!hasWanderPoint) {
             wanderX = Arena.randomX(random);
             wanderY = Arena.randomY(random);
             hasWanderPoint = true;
         }
-        if (moveToward(wanderX, wanderY, type.getSpeed())) {
+        if (moveToward(wanderX, wanderY, type.getSpeed() * aggression)) {
             hasWanderPoint = false;
         }
+    }
+
+    private int attackInterval() {
+        return (int) (ATTACK_INTERVAL / aggression);
+    }
+
+    private int impactInterval() {
+        return (int) (type.getImpactInterval() / aggression);
     }
 
     public boolean isSpawning() {
@@ -78,11 +118,19 @@ public class Virus extends Entity {
     }
 
     public void resetImpactTimer() {
-        impactTimer = type.getImpactInterval();
+        impactTimer = impactInterval();
+    }
+
+    public boolean isFocusedOnImpact() {
+        return focused;
     }
 
     public VirusType getType() {
         return type;
+    }
+
+    public double getAggression() {
+        return aggression;
     }
 
     public int getAchievementReward() {

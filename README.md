@@ -17,13 +17,19 @@ java -cp out Main
 ## Cara bermain
 - Arena bebas tanpa lane. Tiga dokter tipe 1 mulai di tengah dan **berkeliaran** selama tidak diperintah.
 - Musuh muncul dengan efek pop-up di mana saja (berjarak lebih dari 5 unit dari karakter lain).
-- Musuh menyerang dokter yang dekat dan berkeliling meninggalkan **impact** di peta.
 - **Klik musuh atau impact**: dokter bebas terdekat mendatanginya sampai jarak 5 unit, lalu menyerang **satu kali**.
+- Musuh punya dua tujuan: melawan dokter, dan berkeliling meninggalkan **impact** di peta.
+  - Musuh yang sedang diserang membalas dokter penyerangnya.
+  - Selama ada dokter yang sibuk melawan satu musuh, musuh lain **fokus membuat impact** (dua kali lebih cepat).
+  - Bila tidak ada dokter yang sibuk, musuh mengejar dokter yang dekat.
 - Satu impact hilang setelah **3 serangan** (satu tahap animasi per serangan).
 - Setiap musuh yang kalah memberi poin **Achievement**. Impact tidak memberi poin.
-- Spawn dokter: pilih kartu (atau tombol 1-3), lalu klik tempat kosong. `Esc` atau klik kanan untuk batal.
-- Satu stage berisi 3 wave. Ada 2 stage; skor terbawa ke Stage 2.
+- Spawn dokter: pilih kartu (atau tombol 1-3), lalu klik tempat kosong. Klik kanan untuk batal.
+- Satu stage berisi 3 wave, makin banyak dan makin agresif:
+  - Wave 1 didominasi **bakteri**, wave 2 **virus**, wave 3 **impostor**.
+  - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh lebih agresif.
 - **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn.
+- `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Keluar). Bantuan berisi cara meletakkan dokter.
 - Tombol `M` menyalakan/mematikan musik.
 
 | Dokter | Sprite | Biaya | Damage | HP |
@@ -34,11 +40,11 @@ java -cp out Main
 
 `attack.png` adalah serangan dokter, `impact.png` adalah jejak yang ditinggalkan musuh.
 1 unit = 1 piksel sprite asli (lihat `Arena.UNIT`).
-Angka keseimbangan ada di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`.
+Angka keseimbangan ada di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`. Keagresifan musuh per wave dan stage ada di `WaveManager`.
 
 ## Struktur
 - `src/model` - data dan aturan game
 - `src/view` - tampilan Swing, aset, suara, input
 - `src/presenter` - game loop 60 FPS, tabrakan, orkestrasi
-- `src/assets` - sprite, background, musik
+- `src/assets` - sprite, background, musik, dan font (Press Start 2P, lisensi OFL di `src/assets/fonts/OFL.txt`)
 - `aset` - file sumber Aseprite

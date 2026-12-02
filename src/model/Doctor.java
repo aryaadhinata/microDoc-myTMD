@@ -115,6 +115,17 @@ public class Doctor extends Entity {
         return target == null || target.isDead();
     }
 
+    /** Sedang menuju atau melawan seekor musuh (bukan impact). */
+    public boolean isFighting() {
+        return target instanceof Virus && !target.isDead();
+    }
+
+    /** Membatalkan perintah, misalnya saat pindah stage. */
+    public void clearTarget() {
+        target = null;
+        hasRoamPoint = false;
+    }
+
     public Entity getTarget() {
         return target;
     }
