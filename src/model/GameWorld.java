@@ -3,6 +3,7 @@ package model;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * State dunia game. Diakses game loop dan Event Dispatch Thread, jadi pemakai
@@ -11,17 +12,26 @@ import java.util.List;
 public class GameWorld {
     public static final int MAX_STAGE = 2;
     public static final int INITIAL_DOCTORS = 3;
-    /** Setengah lebar area klik di sekitar musuh. */
+    /** Game over bila jumlah impact di peta mencapai angka ini. */
+    public static final int IMPACT_LIMIT = 15;
+    /** Setengah lebar area klik di sekitar sasaran. */
     private static final int CLICK_RADIUS = 48;
 
     private final List<Doctor> doctors = new ArrayList<>();
     private final List<Virus> viruses = new ArrayList<>();
+    private final List<Impact> impacts = new ArrayList<>();
     private final List<Effect> effects = new ArrayList<>();
+    private final Random random;
     private int achievementScore;
     private int currentStage = 1;
     private GameState state = GameState.PLAYING;
 
     public GameWorld() {
+        this(new Random());
+    }
+
+    public GameWorld(Random random) {
+        this.random = random;
         setupInitialDoctors();
     }
 
@@ -40,19 +50,29 @@ public class GameWorld {
         currentStage = stage;
         state = GameState.PLAYING;
         viruses.clear();
+        impacts.clear();
         effects.clear();
         setupInitialDoctors();
     }
 
-    /** Musuh di bawah kursor (yang titik tengahnya paling dekat), atau null. */
-    public Virus findVirusAt(int x, int y) {
-        Virus best = null;
+    /** Sasaran di bawah kursor: musuh didahulukan, lalu impact. Bisa null. */
+    public Entity findTargetAt(int x, int y) {
+        Entity virus = findAt(viruses, x, y);
+        return virus != null ? virus : findAt(impacts, x, y);
+    }
+
+    private Entity findAt(List<? extends Entity> entities, int x, int y) {
+        Entity best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (Virus virus : viruses) {
-            double dx = Math.abs(virus.getCenterX() - x);
-            double dy = Math.abs(virus.getCenterY() - y);
+        for (Entity entity : entities) {
+            // Musuh yang masih pop-up belum bisa diserang.
+            if (entity instanceof Virus virus && virus.isSpawning()) {
+                continue;
+            }
+            double dx = Math.abs(entity.getCenterX() - x);
+            double dy = Math.abs(entity.getCenterY() - y);
             if (dx <= CLICK_RADIUS && dy <= CLICK_RADIUS && Math.hypot(dx, dy) < bestDistance) {
-                best = virus;
+                best = entity;
                 bestDistance = Math.hypot(dx, dy);
             }
         }
@@ -60,11 +80,11 @@ public class GameWorld {
     }
 
     /** Dokter terdekat yang sedang tidak punya perintah, atau null. */
-    public Doctor findNearestFreeDoctor(Virus virus) {
+    public Doctor findNearestFreeDoctor(Entity target) {
         Doctor best = null;
         for (Doctor doctor : doctors) {
             if (doctor.isFree()
-                    && (best == null || doctor.distanceTo(virus) < best.distanceTo(virus))) {
+                    && (best == null || doctor.distanceTo(target) < best.distanceTo(target))) {
                 best = doctor;
             }
         }
@@ -120,6 +140,25 @@ public class GameWorld {
         return true;
     }
 
+    /**
+     * Meletakkan impact di posisi musuh. Ditunda bila menimpa impact lain,
+     * supaya setiap impact terlihat dan bisa diklik.
+     */
+    public boolean dropImpact(Virus virus) {
+        Impact impact = new Impact(virus.getCenterX(), virus.getCenterY());
+        for (Impact other : impacts) {
+            if (impact.getHitbox().intersects(other.getHitbox())) {
+                return false;
+            }
+        }
+        impacts.add(impact);
+        return true;
+    }
+
+    public boolean isImpactLimitReached() {
+        return impacts.size() >= IMPACT_LIMIT;
+    }
+
     public void addAchievement(int points) {
         achievementScore += points;
     }
@@ -134,6 +173,14 @@ public class GameWorld {
 
     public List<Virus> getViruses() {
         return viruses;
+    }
+
+    public List<Impact> getImpacts() {
+        return impacts;
+    }
+
+    public Random getRandom() {
+        return random;
     }
 
     public List<Effect> getEffects() {

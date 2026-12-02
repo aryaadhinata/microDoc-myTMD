@@ -1,43 +1,60 @@
 package model;
 
-/** Dokter diam sampai diperintah menyerang satu musuh. */
+import java.util.Random;
+
+/** Dokter berkeliaran sampai diperintah menyerang satu sasaran. */
 public class Doctor extends Entity {
     public static final int HITBOX_WIDTH = 48;
     public static final int HITBOX_HEIGHT = 64;
+    private static final double ROAM_SPEED_FACTOR = 0.35;
+    private static final int HURT_DURATION = 20;
 
     private final DoctorType type;
-    private Virus target;
+    private Entity target;
     private int cooldown;
+    private int restTimer;
+    private int hurtTimer;
+    private double roamX;
+    private double roamY;
+    private boolean hasRoamPoint;
     private boolean moving;
     private Direction direction = Direction.DOWN;
 
     public Doctor(DoctorType type, double centerX, double centerY) {
         super(centerX, centerY, HITBOX_WIDTH, HITBOX_HEIGHT, type.getMaxHp());
         this.type = type;
+        this.restTimer = 60;
     }
 
-    public void orderAttack(Virus virus) {
-        target = virus;
+    /** Sasaran bisa berupa musuh maupun impact. */
+    public void orderAttack(Entity entity) {
+        target = entity;
+        hasRoamPoint = false;
+        restTimer = 0;
     }
 
     /**
-     * Satu frame: dekati target, lalu serang satu kali begitu dalam jangkauan.
+     * Satu frame. Dengan perintah: dekati sasaran lalu serang satu kali.
+     * Tanpa perintah: berkeliaran.
      *
-     * @return musuh yang terkena serangan di frame ini, atau null
+     * @return sasaran yang terkena serangan di frame ini, atau null
      */
-    public Virus update() {
+    public Entity update(Random random) {
         if (cooldown > 0) {
             cooldown--;
+        }
+        if (hurtTimer > 0) {
+            hurtTimer--;
         }
         moving = false;
         if (target != null && target.isDead()) {
             target = null;
         }
         if (target == null) {
-            direction = Direction.DOWN;
+            roam(random);
             return null;
         }
-        face(target);
+        face(target.getCenterX(), target.getCenterY());
         if (!isInAttackRange(target)) {
             moveToward(target, type.getSpeed());
             moving = true;
@@ -46,16 +63,37 @@ public class Doctor extends Entity {
         if (cooldown > 0) {
             return null;
         }
-        Virus hit = target;
-        hit.takeDamage(type.getDamage());
+        Entity hit = target;
+        hit.receiveAttack(type.getDamage());
         cooldown = type.getCooldownFrames();
+        // Berdiri dulu selama animasi serangan diputar.
+        restTimer = Effect.DURATION;
         target = null;
         return hit;
     }
 
-    private void face(Entity other) {
-        double dx = other.getCenterX() - getCenterX();
-        double dy = other.getCenterY() - getCenterY();
+    private void roam(Random random) {
+        if (restTimer > 0) {
+            restTimer--;
+            return;
+        }
+        if (!hasRoamPoint) {
+            roamX = Arena.randomX(random);
+            roamY = Arena.randomY(random);
+            hasRoamPoint = true;
+        }
+        face(roamX, roamY);
+        moving = true;
+        if (moveToward(roamX, roamY, type.getSpeed() * ROAM_SPEED_FACTOR)) {
+            hasRoamPoint = false;
+            restTimer = 40 + random.nextInt(80);
+            direction = Direction.DOWN;
+        }
+    }
+
+    private void face(double pointX, double pointY) {
+        double dx = pointX - getCenterX();
+        double dy = pointY - getCenterY();
         if (Math.abs(dx) >= Math.abs(dy)) {
             direction = dx >= 0 ? Direction.RIGHT : Direction.LEFT;
         } else {
@@ -63,11 +101,21 @@ public class Doctor extends Entity {
         }
     }
 
+    @Override
+    public void takeDamage(int damage) {
+        super.takeDamage(damage);
+        hurtTimer = HURT_DURATION;
+    }
+
+    public boolean isHurt() {
+        return hurtTimer > 0;
+    }
+
     public boolean isFree() {
         return target == null || target.isDead();
     }
 
-    public Virus getTarget() {
+    public Entity getTarget() {
         return target;
     }
 

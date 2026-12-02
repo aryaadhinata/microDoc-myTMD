@@ -3,8 +3,8 @@ package model;
 import java.awt.Rectangle;
 
 /**
- * Kelas induk semua karakter arena. Objeknya mutable: posisi dan HP diubah
- * langsung supaya tidak membuat sampah memori di game loop.
+ * Kelas induk semua objek arena yang punya HP. Objeknya mutable: posisi dan HP
+ * diubah langsung supaya tidak membuat sampah memori di game loop.
  * Rectangle hanya dipakai sebagai tipe geometri untuk hitbox.
  */
 public abstract class Entity {
@@ -43,20 +43,36 @@ public abstract class Entity {
         return distanceTo(other) <= Arena.ATTACK_RANGE;
     }
 
-    /** Melangkah lurus ke arah titik tengah entitas lain. */
-    protected void moveToward(Entity target, double speed) {
-        double dx = target.getCenterX() - getCenterX();
-        double dy = target.getCenterY() - getCenterY();
+    /**
+     * Melangkah lurus ke arah sebuah titik.
+     *
+     * @return true bila titik tersebut sudah tercapai
+     */
+    protected boolean moveToward(double targetX, double targetY, double speed) {
+        double dx = targetX - getCenterX();
+        double dy = targetY - getCenterY();
         double length = Math.hypot(dx, dy);
-        if (length > 0) {
-            double step = Math.min(speed, length);
-            x += dx / length * step;
-            y += dy / length * step;
+        if (length <= speed) {
+            x += dx;
+            y += dy;
+            return true;
         }
+        x += dx / length * speed;
+        y += dy / length * speed;
+        return false;
+    }
+
+    protected void moveToward(Entity target, double speed) {
+        moveToward(target.getCenterX(), target.getCenterY(), speed);
     }
 
     public void takeDamage(int damage) {
         hp = Math.max(0, hp - damage);
+    }
+
+    /** Terkena satu serangan dokter. */
+    public void receiveAttack(int damage) {
+        takeDamage(damage);
     }
 
     public boolean isDead() {

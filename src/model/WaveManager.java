@@ -12,14 +12,15 @@ public class WaveManager {
 
     private static final int FIRST_DELAY = 300;
     private static final int WAVE_BREAK = 180;
+    private static final int SPAWN_ATTEMPTS = 30;
 
     // Jumlah musuh per wave: {bakteri, virus, impostor}
     private static final int[][] COMPOSITION = {
-            {6, 0, 0},
-            {7, 4, 1},
-            {8, 5, 3}
+            {5, 0, 0},
+            {6, 3, 1},
+            {7, 4, 2}
     };
-    private static final int[] SPAWN_INTERVAL = {180, 140, 110};
+    private static final int[] SPAWN_INTERVAL = {210, 180, 150};
 
     private final Random random;
     private final ArrayDeque<VirusType> queue = new ArrayDeque<>();
@@ -64,10 +65,9 @@ public class WaveManager {
     /**
      * Dipanggil sekali per frame.
      *
-     * @param arenaClear true bila tidak ada musuh hidup di arena
      * @return musuh baru yang harus dimunculkan, atau null
      */
-    public Virus update(boolean arenaClear) {
+    public Virus update(List<Doctor> doctors, List<Virus> viruses) {
         if (stageComplete) {
             return null;
         }
@@ -76,10 +76,14 @@ public class WaveManager {
                 spawnTimer--;
                 return null;
             }
-            spawnTimer = SPAWN_INTERVAL[currentWave - 1];
-            return createVirus(queue.poll());
+            Virus virus = createVirus(queue.peek(), doctors, viruses);
+            if (virus != null) {
+                queue.poll();
+                spawnTimer = SPAWN_INTERVAL[currentWave - 1];
+            }
+            return virus;
         }
-        if (!arenaClear) {
+        if (!viruses.isEmpty()) {
             return null;
         }
         if (currentWave == MAX_WAVE) {
@@ -90,25 +94,30 @@ public class WaveManager {
         return null;
     }
 
-    private Virus createVirus(VirusType type) {
+    /**
+     * Musuh boleh muncul di mana saja asalkan jaraknya lebih dari 5 unit dari
+     * dokter dan musuh lain. Bila belum ada tempat, dicoba lagi frame berikutnya.
+     */
+    private Virus createVirus(VirusType type, List<Doctor> doctors, List<Virus> viruses) {
         // Makin tinggi wave dan stage, makin tebal HP musuh.
         double multiplier = (1.0 + 0.2 * (currentWave - 1)) * (1.0 + 0.3 * (stage - 1));
         int hp = (int) Math.round(type.getBaseHp() * multiplier);
-        return spawnAtEdge(type, hp);
+        for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
+            Virus virus = new Virus(type, Arena.randomX(random), Arena.randomY(random), hp);
+            if (isFarEnough(virus, doctors) && isFarEnough(virus, viruses)) {
+                return virus;
+            }
+        }
+        return null;
     }
 
-    /** Musuh muncul di titik acak pada salah satu dari empat tepi arena. */
-    private Virus spawnAtEdge(VirusType type, int hp) {
-        double margin = Virus.HITBOX_SIZE / 2.0;
-        double x = margin + random.nextDouble() * (Arena.WIDTH - 2 * margin);
-        double y = margin + random.nextDouble() * (Arena.HEIGHT - 2 * margin);
-        switch (random.nextInt(4)) {
-            case 0 -> x = margin;
-            case 1 -> x = Arena.WIDTH - margin;
-            case 2 -> y = margin;
-            default -> y = Arena.HEIGHT - margin;
+    private static boolean isFarEnough(Virus virus, List<? extends Entity> others) {
+        for (Entity other : others) {
+            if (virus.distanceTo(other) <= Arena.ATTACK_RANGE) {
+                return false;
+            }
         }
-        return new Virus(type, x, y, hp);
+        return true;
     }
 
     public int getCurrentWave() {

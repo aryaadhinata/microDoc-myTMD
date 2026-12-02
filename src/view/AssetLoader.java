@@ -27,7 +27,7 @@ public class AssetLoader {
     private final Map<VirusType, BufferedImage[]> viruses = new EnumMap<>(VirusType.class);
     private final BufferedImage[] backgrounds = new BufferedImage[GameWorld.MAX_STAGE];
     private final BufferedImage[] doctorAttack;
-    private final BufferedImage[] enemyImpact;
+    private final BufferedImage[] impact;
     private final BufferedImage shadow;
 
     public AssetLoader() {
@@ -46,7 +46,7 @@ public class AssetLoader {
             backgrounds[i] = image("backgrounds/Stage" + (i + 1) + ".png");
         }
         doctorAttack = frames("sprites/attack/attack.png");
-        enemyImpact = frames("sprites/attack/impact.png");
+        impact = frames("sprites/attack/impact.png");
         shadow = silhouette(image("sprites/Shadow.png"));
     }
 
@@ -114,8 +114,8 @@ public class AssetLoader {
         return doctorAttack;
     }
 
-    public BufferedImage[] enemyImpact() {
-        return enemyImpact;
+    public BufferedImage[] impact() {
+        return impact;
     }
 
     public BufferedImage shadow() {

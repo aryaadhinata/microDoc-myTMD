@@ -5,9 +5,9 @@ import model.Doctor;
 import model.Direction;
 import model.DoctorType;
 import model.Effect;
-import model.EffectType;
 import model.Entity;
 import model.GameWorld;
+import model.Impact;
 import model.Virus;
 import model.WaveManager;
 import presenter.GamePresenter;
@@ -223,31 +223,38 @@ public class GamePanel extends JPanel implements GameView {
         g.setColor(GOLD);
         g.drawString("Achievement: " + hudScore, 20, 40);
         g.setColor(Color.WHITE);
-        g.drawString("Stage " + hudStage + "/" + GameWorld.MAX_STAGE, 380, 40);
-        g.drawString("Wave " + hudWave + "/" + WaveManager.MAX_WAVE, 520, 40);
+        g.drawString("Stage " + hudStage + "/" + GameWorld.MAX_STAGE, 300, 40);
+        g.drawString("Wave " + hudWave + "/" + WaveManager.MAX_WAVE, 420, 40);
+        int impacts = world.getImpacts().size();
+        g.setColor(impacts >= GameWorld.IMPACT_LIMIT * 2 / 3 ? new Color(255, 90, 90) : Color.WHITE);
+        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, 540, 40);
         g.setFont(CARD_FONT);
         g.setColor(Color.LIGHT_GRAY);
-        g.drawString("Klik musuh: serang   1-3: spawn   M: musik", 700, 37);
+        g.drawString("Klik musuh/impact: serang   1-3: spawn   M: musik", 690, 37);
     }
 
     private void drawArena(Graphics2D g) {
         g.drawImage(assets.background(world.getCurrentStage()),
                 0, 0, Arena.WIDTH, Arena.HEIGHT, null);
+        // Impact menempel di peta, jadi digambar di bawah semua karakter.
+        for (Impact impact : world.getImpacts()) {
+            g.drawImage(assets.impact()[impact.getFrame()],
+                    (int) impact.getCenterX() - 40, (int) impact.getCenterY() - 40, 80, 80, null);
+        }
         drawTargetMarkers(g);
         // Karakter yang lebih bawah digambar belakangan agar tampak di depan.
         Stream.concat(world.getDoctors().stream(), world.getViruses().stream())
                 .sorted(Comparator.comparingDouble(Entity::getCenterY))
                 .forEach(entity -> drawCharacter(g, entity));
+        BufferedImage[] frames = assets.doctorAttack();
         for (Effect effect : world.getEffects()) {
-            BufferedImage[] frames = effect.getType() == EffectType.DOCTOR_ATTACK
-                    ? assets.doctorAttack() : assets.enemyImpact();
             int frame = Math.min(frames.length - 1, effect.getAge() * frames.length / Effect.DURATION);
             g.drawImage(frames[frame], (int) effect.getX() - 40, (int) effect.getY() - 40, 80, 80, null);
         }
         drawPlacementPreview(g);
     }
 
-    /** Lingkaran merah: musuh yang diincar. Putih: musuh di bawah kursor. */
+    /** Lingkaran merah: sasaran yang diincar. Putih: sasaran di bawah kursor. */
     private void drawTargetMarkers(Graphics2D g) {
         g.setStroke(new BasicStroke(3));
         g.setColor(new Color(220, 30, 30));
@@ -257,7 +264,7 @@ public class GamePanel extends JPanel implements GameView {
             }
         }
         if (hover != null && hover.y >= HUD_HEIGHT && hover.y < HUD_HEIGHT + Arena.HEIGHT) {
-            Virus pointed = world.findVirusAt(hover.x, hover.y - HUD_HEIGHT);
+            Entity pointed = world.findTargetAt(hover.x, hover.y - HUD_HEIGHT);
             if (pointed != null) {
                 g.setColor(Color.WHITE);
                 drawRing(g, pointed);
@@ -288,15 +295,21 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     private void drawCharacter(Graphics2D g, Entity entity) {
+        if (entity instanceof Virus virus && virus.isSpawning()) {
+            drawPopUp(g, virus);
+            return;
+        }
         int x = (int) entity.getCenterX() - SPRITE / 2;
         int y = (int) entity.getCenterY() - SPRITE / 2;
         g.drawImage(assets.shadow(), x + 8, y + 20, SPRITE - 16, SPRITE - 16, null);
         if (entity instanceof Doctor doctor) {
+            if (doctor.isHurt()) {
+                g.setColor(new Color(230, 30, 30, 110));
+                g.fillOval(x + 14, y + 8, SPRITE - 28, SPRITE - 12);
+            }
             drawDoctor(g, doctor, x, y);
         } else if (entity instanceof Virus virus) {
-            BufferedImage[] frames = assets.virus(virus.getType());
-            g.drawImage(frames[(virus.getAnimationTick() / 15) % frames.length],
-                    x, y, SPRITE, SPRITE, null);
+            g.drawImage(virusFrame(virus), x, y, SPRITE, SPRITE, null);
         }
 
         int barWidth = 56;
@@ -307,10 +320,29 @@ public class GamePanel extends JPanel implements GameView {
         g.fillRect(barX + 1, y + 3, (barWidth - 2) * entity.getHp() / entity.getMaxHp(), 4);
     }
 
+    private BufferedImage virusFrame(Virus virus) {
+        BufferedImage[] frames = assets.virus(virus.getType());
+        return frames[(virus.getAnimationTick() / 15) % frames.length];
+    }
+
+    /** Musuh membesar dari titik muncul, sedikit memantul, lalu aktif. */
+    private void drawPopUp(Graphics2D g, Virus virus) {
+        double t = virus.getSpawnProgress() - 1;
+        double scale = Math.max(0, 1 + 2.7 * t * t * t + 1.7 * t * t);
+        int size = (int) (SPRITE * scale);
+        Graphics2D copy = (Graphics2D) g.create();
+        copy.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                (float) (0.3 + 0.7 * virus.getSpawnProgress())));
+        copy.drawImage(virusFrame(virus), (int) virus.getCenterX() - size / 2,
+                (int) virus.getCenterY() - size / 2, size, size, null);
+        copy.dispose();
+    }
+
     /** Sheet dokter: frame 0-3 depan, 4-6 belakang, 7-8 samping kanan. */
     private void drawDoctor(Graphics2D g, Doctor doctor, int x, int y) {
         BufferedImage[] frames = assets.doctor(doctor.getType());
-        int step = doctor.getAnimationTick() / (doctor.isMoving() ? 8 : 20);
+        // Diperintah: langkah cepat. Berkeliaran atau diam: langkah pelan.
+        int step = doctor.getAnimationTick() / (!doctor.isFree() && doctor.isMoving() ? 8 : 18);
         int frame = switch (doctor.getDirection()) {
             case DOWN -> step % 4;
             case UP -> 4 + step % 3;
@@ -363,8 +395,13 @@ public class GamePanel extends JPanel implements GameView {
         String title;
         String hint;
         if (current == Overlay.GAME_OVER) {
+            boolean overrun;
+            synchronized (world) {
+                overrun = world.isImpactLimitReached();
+            }
             title = "GAME OVER";
-            hint = "Klik untuk mengulang dari Stage 1";
+            hint = (overrun ? "Peta dipenuhi impact. " : "Semua dokter tumbang. ")
+                    + "Klik untuk mengulang dari Stage 1";
         } else if (hudStage < GameWorld.MAX_STAGE) {
             title = "STAGE CLEAR!";
             hint = "Klik untuk lanjut ke Stage " + (hudStage + 1);

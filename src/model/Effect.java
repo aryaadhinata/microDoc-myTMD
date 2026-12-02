@@ -1,16 +1,14 @@
 package model;
 
-/** Animasi singkat sebuah serangan. */
+/** Animasi serangan dokter (attack.png) pada sasarannya. */
 public class Effect {
-    public static final int DURATION = 24;
+    public static final int DURATION = 60;
 
-    private final EffectType type;
     private final double x;
     private final double y;
     private int age;
 
-    public Effect(EffectType type, double x, double y) {
-        this.type = type;
+    public Effect(double x, double y) {
         this.x = x;
         this.y = y;
     }
@@ -21,10 +19,6 @@ public class Effect {
 
     public boolean isFinished() {
         return age >= DURATION;
-    }
-
-    public EffectType getType() {
-        return type;
     }
 
     public double getX() {

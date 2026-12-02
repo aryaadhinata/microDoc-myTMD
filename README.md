@@ -15,13 +15,15 @@ java -cp out Main
 ```
 
 ## Cara bermain
-- Arena bebas tanpa lane. Tiga dokter tipe 1 mulai di tengah; musuh muncul dari semua tepi dan mengejar dokter terdekat.
-- **Klik musuh** untuk menyerang: dokter bebas terdekat mendatanginya sampai jarak 5 unit, lalu menyerang **satu kali**. Klik lagi untuk serangan berikutnya.
-- Musuh menyerang sendiri begitu dokter ada dalam jangkauannya.
-- Setiap musuh yang kalah memberi poin **Achievement**.
+- Arena bebas tanpa lane. Tiga dokter tipe 1 mulai di tengah dan **berkeliaran** selama tidak diperintah.
+- Musuh muncul dengan efek pop-up di mana saja (berjarak lebih dari 5 unit dari karakter lain).
+- Musuh menyerang dokter yang dekat dan berkeliling meninggalkan **impact** di peta.
+- **Klik musuh atau impact**: dokter bebas terdekat mendatanginya sampai jarak 5 unit, lalu menyerang **satu kali**.
+- Satu impact hilang setelah **3 serangan** (satu tahap animasi per serangan).
+- Setiap musuh yang kalah memberi poin **Achievement**. Impact tidak memberi poin.
 - Spawn dokter: pilih kartu (atau tombol 1-3), lalu klik tempat kosong. `Esc` atau klik kanan untuk batal.
 - Satu stage berisi 3 wave. Ada 2 stage; skor terbawa ke Stage 2.
-- **Game Over** bila semua dokter tumbang dan skor tidak cukup untuk spawn.
+- **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn.
 - Tombol `M` menyalakan/mematikan musik.
 
 | Dokter | Sprite | Biaya | Damage | HP |
@@ -30,9 +32,9 @@ java -cp out Main
 | Tipe 2 | Doctor_ver2 | 100 | 45 | 240 |
 | Tipe 3 | Doctor_ver3 | 175 | 80 | 340 |
 
-`attack.png` adalah serangan dokter, `impact.png` adalah serangan musuh.
+`attack.png` adalah serangan dokter, `impact.png` adalah jejak yang ditinggalkan musuh.
 1 unit = 1 piksel sprite asli (lihat `Arena.UNIT`).
-Angka keseimbangan ada di `DoctorType`, `VirusType`, dan `WaveManager`.
+Angka keseimbangan ada di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`.
 
 ## Struktur
 - `src/model` - data dan aturan game

@@ -1,21 +1,26 @@
 package model;
 
-/** Jenis penyakit. Kecepatan dalam piksel per frame. */
+/**
+ * Jenis penyakit. Kecepatan dalam piksel per frame, jeda impact dalam frame
+ * (60 frame = 1 detik).
+ */
 public enum VirusType {
-    BAKTERI(50, 0.45, 8, 15),
-    VIRUS(25, 0.80, 6, 20),
-    IMPOSTOR(160, 0.30, 15, 40);
+    BAKTERI(45, 0.50, 4, 20, 840),
+    VIRUS(25, 0.85, 3, 25, 720),
+    IMPOSTOR(120, 0.35, 8, 45, 960);
 
     private final int baseHp;
     private final double speed;
     private final int damage;
     private final int achievementReward;
+    private final int impactInterval;
 
-    VirusType(int baseHp, double speed, int damage, int achievementReward) {
+    VirusType(int baseHp, double speed, int damage, int achievementReward, int impactInterval) {
         this.baseHp = baseHp;
         this.speed = speed;
         this.damage = damage;
         this.achievementReward = achievementReward;
+        this.impactInterval = impactInterval;
     }
 
     public int getBaseHp() {
@@ -32,5 +37,9 @@ public enum VirusType {
 
     public int getAchievementReward() {
         return achievementReward;
+    }
+
+    public int getImpactInterval() {
+        return impactInterval;
     }
 }

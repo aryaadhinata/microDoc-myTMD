@@ -3,9 +3,10 @@ package presenter;
 import model.Doctor;
 import model.DoctorType;
 import model.Effect;
-import model.EffectType;
+import model.Entity;
 import model.GameState;
 import model.GameWorld;
+import model.Impact;
 import model.Virus;
 import model.WaveManager;
 import view.GameView;
@@ -69,6 +70,7 @@ public class GamePresenter implements Runnable {
                 spawnEnemies();
                 updateDoctors();
                 updateViruses();
+                updateImpacts();
                 updateEffects();
                 removeDeadEntities();
                 refreshHud();
@@ -81,7 +83,7 @@ public class GamePresenter implements Runnable {
     // ---------------- Input dari View ----------------
 
     /**
-     * Klik pada musuh memerintahkan dokter bebas terdekat untuk menyerang.
+     * Klik pada musuh atau impact memerintahkan dokter bebas terdekat menyerang.
      * Klik pada tempat kosong men-spawn dokter bila sedang dalam mode spawn.
      * Koordinat relatif terhadap arena.
      *
@@ -92,11 +94,11 @@ public class GamePresenter implements Runnable {
             if (world.getState() != GameState.PLAYING) {
                 return false;
             }
-            Virus virus = world.findVirusAt(x, y);
-            if (virus != null) {
-                Doctor doctor = world.findNearestFreeDoctor(virus);
+            Entity target = world.findTargetAt(x, y);
+            if (target != null) {
+                Doctor doctor = world.findNearestFreeDoctor(target);
                 if (doctor != null) {
-                    doctor.orderAttack(virus);
+                    doctor.orderAttack(target);
                 }
                 return false;
             }
@@ -137,7 +139,7 @@ public class GamePresenter implements Runnable {
     // ---------------- Langkah per frame ----------------
 
     private void spawnEnemies() {
-        Virus virus = waveManager.update(world.getViruses().isEmpty());
+        Virus virus = waveManager.update(world.getDoctors(), world.getViruses());
         if (virus != null) {
             world.getViruses().add(virus);
         }
@@ -146,9 +148,9 @@ public class GamePresenter implements Runnable {
     private void updateDoctors() {
         for (Doctor doctor : world.getDoctors()) {
             doctor.tickAnimation();
-            Virus hit = doctor.update();
+            Entity hit = doctor.update(world.getRandom());
             if (hit != null) {
-                addEffect(EffectType.DOCTOR_ATTACK, hit.getCenterX(), hit.getCenterY());
+                world.getEffects().add(new Effect(hit.getCenterX(), hit.getCenterY()));
             }
         }
     }
@@ -159,15 +161,17 @@ public class GamePresenter implements Runnable {
             if (virus.isDead()) {
                 continue;
             }
-            Doctor doctor = world.findNearestDoctor(virus);
-            if (virus.update(doctor)) {
-                addEffect(EffectType.ENEMY_IMPACT, doctor.getCenterX(), doctor.getCenterY());
+            virus.update(world.findNearestDoctor(virus), world.getRandom());
+            if (virus.isReadyToDropImpact() && world.dropImpact(virus)) {
+                virus.resetImpactTimer();
             }
         }
     }
 
-    private void addEffect(EffectType type, double x, double y) {
-        world.getEffects().add(new Effect(type, x, y));
+    private void updateImpacts() {
+        for (Impact impact : world.getImpacts()) {
+            impact.tickAnimation();
+        }
     }
 
     private void updateEffects() {
@@ -185,6 +189,7 @@ public class GamePresenter implements Runnable {
                 world.getViruses().remove(i);
             }
         }
+        world.getImpacts().removeIf(Impact::isDead);
         world.getDoctors().removeIf(Doctor::isDead);
     }
 
@@ -194,9 +199,11 @@ public class GamePresenter implements Runnable {
     }
 
     private void checkEndConditions() {
-        // Kalah bila semua dokter tumbang dan skor tidak cukup untuk spawn lagi.
-        if (world.getDoctors().isEmpty()
-                && world.getAchievementScore() < DoctorType.TIPE_1.getSpawnCost()) {
+        // Kalah bila impact memenuhi peta, atau semua dokter tumbang dan skor
+        // tidak cukup untuk spawn lagi.
+        boolean noDoctorLeft = world.getDoctors().isEmpty()
+                && world.getAchievementScore() < DoctorType.TIPE_1.getSpawnCost();
+        if (world.isImpactLimitReached() || noDoctorLeft) {
             world.setState(GameState.GAME_OVER);
             view.showGameOver();
         } else if (waveManager.isStageComplete()) {
