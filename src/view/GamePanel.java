@@ -21,7 +21,6 @@ import javax.swing.SwingUtilities;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -44,19 +43,7 @@ public class GamePanel extends JPanel implements GameView {
     private static final int SHOP_HEIGHT = 96;
     private static final int VIEW_WIDTH = Arena.WIDTH;
     private static final int VIEW_HEIGHT = HUD_HEIGHT + Arena.HEIGHT + SHOP_HEIGHT;
-    private static final int SPRITE = 96;
-    /** Piksel layar per piksel sprite (frame 32x32 digambar 96x96). */
-    private static final double UNIT = SPRITE / 32.0;
-    /**
-     * Pusat bayangan dokter, dalam piksel sprite dari tepi atas frame. Kaki dokter
-     * berada di sekitar y=27,5, jadi bayangan berpusat 5,5 px di bawah posisi
-     * awalnya (y=20) agar tepat di bawah kaki.
-     */
-    private static final double DOCTOR_SHADOW_Y = 25.5;
-    /** Pusat bayangan musuh: 13 px di bawah titik tengah sprite (y=16). */
-    private static final double VIRUS_SHADOW_Y = 16 + 13;
-    private static final int DOCTOR_SHADOW_WIDTH = 80;
-    private static final float SHADOW_OPACITY = 0.45f;
+    private static final int SPRITE = ShadowPainter.SPRITE;
     private static final int CARD_WIDTH = 328;
     private static final int CARD_GAP = 12;
     private static final int CARD_START_X = 8;
@@ -70,6 +57,7 @@ public class GamePanel extends JPanel implements GameView {
     private final AssetLoader assets;
     private final SoundPlayer sound;
     private final PauseMenu pauseMenu;
+    private final HomeScreen homeScreen;
     private final Font titleFont;
     private final Font hudFont;
     private final Font hintFont;
@@ -94,6 +82,7 @@ public class GamePanel extends JPanel implements GameView {
         this.hintFont = assets.font(16);
         this.cardFont = assets.font(12);
         this.pauseMenu = new PauseMenu(assets, VIEW_WIDTH, VIEW_HEIGHT);
+        this.homeScreen = new HomeScreen(assets, VIEW_WIDTH, VIEW_HEIGHT);
         this.heroBanner = new HeroBanner(assets, VIEW_WIDTH, VIEW_HEIGHT);
         setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
         setBackground(Color.BLACK);
@@ -169,11 +158,24 @@ public class GamePanel extends JPanel implements GameView {
 
     /** Esc: jeda/lanjut; di layar bantuan kembali ke menu jeda. */
     private void onEscape() {
-        if (presenter == null || overlay != Overlay.NONE || pauseMenu.back()) {
+        if (presenter == null || overlay != Overlay.NONE) {
+            return;
+        }
+        if (isMenu()) {
+            homeScreen.back();
+            return;
+        }
+        if (pauseMenu.back()) {
             return;
         }
         pauseMenu.reset();
         presenter.onPauseToggled();
+    }
+
+    private boolean isMenu() {
+        synchronized (world) {
+            return world.getState() == GameState.MENU;
+        }
     }
 
     private boolean isPaused() {
@@ -230,6 +232,10 @@ public class GamePanel extends JPanel implements GameView {
         if (presenter == null) {
             return;
         }
+        if (isMenu()) {
+            handleHomeClick(p);
+            return;
+        }
         if (isPaused()) {
             handlePauseClick(p);
             return;
@@ -257,6 +263,18 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    private void handleHomeClick(Point p) {
+        switch (homeScreen.click(p)) {
+            case START -> {
+                selected = null;
+                overlay = Overlay.NONE;
+                presenter.onStartRequested();
+            }
+            case QUIT -> quit();
+            case NONE -> { }
+        }
+    }
+
     private void handlePauseClick(Point p) {
         switch (pauseMenu.click(p)) {
             case RESUME -> {
@@ -264,13 +282,21 @@ public class GamePanel extends JPanel implements GameView {
                 presenter.onPauseToggled();
             }
             case TOGGLE_MUSIC -> sound.toggle();
-            case QUIT -> {
-                Window window = SwingUtilities.getWindowAncestor(this);
-                if (window != null) {
-                    window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
-                }
+            case MAIN_MENU -> {
+                pauseMenu.reset();
+                homeScreen.reset();
+                selected = null;
+                presenter.onMenuRequested();
             }
+            case QUIT -> quit();
             case NONE -> { }
+        }
+    }
+
+    private void quit() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (window != null) {
+            window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
         }
     }
 
@@ -305,6 +331,12 @@ public class GamePanel extends JPanel implements GameView {
         int introAge;
         int waveBannerAge;
         synchronized (world) {
+            if (world.getState() == GameState.MENU) {
+                homeScreen.draw(g, world.getHomeScene(), hover);
+                g.dispose();
+                Toolkit.getDefaultToolkit().sync();
+                return;
+            }
             drawHud(g);
             Graphics2D arena = (Graphics2D) g.create(0, HUD_HEIGHT, Arena.WIDTH, Arena.HEIGHT);
             drawArena(arena);
@@ -442,7 +474,11 @@ public class GamePanel extends JPanel implements GameView {
         }
         int x = (int) entity.getCenterX() - SPRITE / 2;
         int y = (int) entity.getCenterY() - SPRITE / 2;
-        drawShadow(g, entity, x, y, 1.0);
+        if (entity instanceof Doctor) {
+            ShadowPainter.drawDoctor(g, assets, x, y, 1.0, 1f);
+        } else if (entity instanceof Virus virus) {
+            ShadowPainter.drawVirus(g, assets, virus.getType(), x, y, 1.0, 1f);
+        }
         if (entity instanceof Doctor doctor) {
             if (doctor.isHurt()) {
                 g.setColor(new Color(230, 30, 30, 110));
@@ -461,23 +497,6 @@ public class GamePanel extends JPanel implements GameView {
         g.fillRect(barX + 1, y + 3, (barWidth - 2) * entity.getHp() / entity.getMaxHp(), 4);
     }
 
-    /**
-     * Bayangan tanah. Gambar Shadow.png berukuran 32x32 dengan elips berpusat di
-     * (16,16), jadi digeser agar pusat elips jatuh di titik yang diinginkan.
-     */
-    private void drawShadow(Graphics2D g, Entity entity, int spriteX, int spriteY, double scale) {
-        boolean doctor = entity instanceof Doctor;
-        int width = doctor ? DOCTOR_SHADOW_WIDTH
-                : assets.virusShadowWidth(((Virus) entity).getType());
-        int size = (int) Math.round(width * scale);
-        int centerX = spriteX + SPRITE / 2;
-        int centerY = spriteY + (int) Math.round((doctor ? DOCTOR_SHADOW_Y : VIRUS_SHADOW_Y) * UNIT);
-        Composite old = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, SHADOW_OPACITY));
-        g.drawImage(assets.shadow(), centerX - size / 2, centerY - size / 2, size, size, null);
-        g.setComposite(old);
-    }
-
     private BufferedImage virusFrame(Virus virus) {
         BufferedImage[] frames = assets.virus(virus.getType());
         return frames[(virus.getAnimationTick() / 15) % frames.length];
@@ -488,8 +507,8 @@ public class GamePanel extends JPanel implements GameView {
         double t = virus.getSpawnProgress() - 1;
         double scale = Math.max(0, 1 + 2.7 * t * t * t + 1.7 * t * t);
         int size = (int) (SPRITE * scale);
-        drawShadow(g, virus, (int) virus.getCenterX() - SPRITE / 2,
-                (int) virus.getCenterY() - SPRITE / 2, scale);
+        ShadowPainter.drawVirus(g, assets, virus.getType(), (int) virus.getCenterX() - SPRITE / 2,
+                (int) virus.getCenterY() - SPRITE / 2, scale, 1f);
         Graphics2D copy = (Graphics2D) g.create();
         copy.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                 (float) (0.3 + 0.7 * virus.getSpawnProgress())));

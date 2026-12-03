@@ -30,7 +30,8 @@ public class GameWorld {
     private final Random random;
     private int achievementScore;
     private int currentStage = 1;
-    private GameState state = GameState.INTRO;
+    private GameState state = GameState.MENU;
+    private final HomeScene homeScene = new HomeScene();
     private Doctor selectedDoctor;
     private int introAge;
     private int waveBannerAge = -1;
@@ -82,6 +83,16 @@ public class GameWorld {
         viruses.clear();
         impacts.clear();
         effects.clear();
+    }
+
+    /** Kembali ke layar utama. Permainan yang berjalan dibuang saat Mulai ditekan lagi. */
+    public void returnToMenu() {
+        state = GameState.MENU;
+    }
+
+    /** Animasi dokter mengejar musuh di layar utama. */
+    public HomeScene getHomeScene() {
+        return homeScene;
     }
 
     /** Dokter yang sedang menyerang musuh ini, atau null. */

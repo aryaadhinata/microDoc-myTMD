@@ -69,6 +69,7 @@ public class GamePresenter implements Runnable {
     public void update() {
         synchronized (world) {
             switch (world.getState()) {
+                case MENU -> world.getHomeScene().update();
                 case INTRO -> {
                     refreshHud();
                     world.tickIntro();
@@ -167,6 +168,34 @@ public class GamePresenter implements Runnable {
         }
     }
 
+    /** Tombol Mulai di layar utama: permainan baru dari Stage 1 dimulai dengan animasi pembuka. */
+    public void onStartRequested() {
+        synchronized (world) {
+            if (world.getState() != GameState.MENU) {
+                return;
+            }
+            world.restart();
+            selectedType = null;
+            waveManager.startStage(world.getCurrentStage());
+            shownWave = 1;
+            refreshHud();
+        }
+        view.render();
+    }
+
+    /** Tombol Menu Utama di menu jeda: kembali ke layar utama (permainan berjalan dibuang). */
+    public void onMenuRequested() {
+        synchronized (world) {
+            if (world.getState() != GameState.PAUSED) {
+                return;
+            }
+            selectedType = null;
+            world.selectDoctor(null);
+            world.returnToMenu();
+        }
+        view.render();
+    }
+
     /** Esc: jeda permainan, atau lanjutkan bila sedang dijeda. */
     public void onPauseToggled() {
         synchronized (world) {
@@ -187,7 +216,8 @@ public class GamePresenter implements Runnable {
     public void onContinueRequested() {
         synchronized (world) {
             GameState state = world.getState();
-            if (state == GameState.INTRO || state == GameState.PLAYING || state == GameState.PAUSED) {
+            if (state == GameState.MENU || state == GameState.INTRO
+                    || state == GameState.PLAYING || state == GameState.PAUSED) {
                 return;
             }
             boolean nextStage = state == GameState.STAGE_CLEAR

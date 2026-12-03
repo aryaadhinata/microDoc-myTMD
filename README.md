@@ -14,6 +14,12 @@ cp -r src/assets out/
 java -cp out Main
 ```
 
+## Layar utama
+- Game dibuka di layar utama dengan menu vertikal: **Mulai**, **Bantuan**, **Kredit**, **Keluar**. `Esc` menutup Bantuan/Kredit.
+- Latarnya background Stage 1 (kulit) dan Stage 2 (tulang) yang ditumpuk dan dikaburkan seperti rontgen (`XrayBackground`).
+- Di bagian bawah ada animasi platformer (`HomeScene`): satu dokter tiap tipe mengejar satu musuh tiap jenis. Musuh yang keluar di kanan muncul lagi dari kiri; dokter tidak pernah keluar layar, ia berbalik arah dan melompati musuh yang berpapasan.
+- Teks Kredit ada di `InfoScreen.CREDITS`.
+
 ## Cara bermain
 - Arena bebas tanpa lane. Tiga dokter tipe 1 mulai di tengah dan **berkeliaran** selama tidak diperintah.
 - Musuh muncul dengan efek pop-up di mana saja (berjarak lebih dari 5 unit dari karakter lain).
@@ -31,7 +37,7 @@ java -cp out Main
   - Wave 1 didominasi **bakteri**, wave 2 **virus**, wave 3 **impostor**.
   - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh lebih agresif.
 - **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn.
-- `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Keluar). Bantuan berisi cara meletakkan dokter.
+- `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
 - Tombol `M` menyalakan/mematikan musik.
 
 | Dokter | Sprite | Biaya | Damage | HP |
@@ -42,12 +48,12 @@ java -cp out Main
 
 `attack.png` adalah serangan dokter, `impact.png` adalah jejak yang ditinggalkan musuh.
 1 unit = 1 piksel sprite asli (lihat `Arena.UNIT`).
-Bayangan digambar di bawah kaki: pusat elips 5,5 piksel sprite lebih rendah dari pusat sprite dokter, dan 13 piksel sprite di bawah pusat sprite musuh (`DOCTOR_SHADOW_Y`, `VIRUS_SHADOW_Y`, `SHADOW_OPACITY` di `GamePanel`).
+Bayangan digambar di bawah kaki: pusat elips 5,5 piksel sprite lebih rendah dari pusat sprite dokter, dan 13 piksel sprite di bawah pusat sprite musuh (`DOCTOR_Y`, `VIRUS_Y`, `OPACITY` di `ShadowPainter`).
 Angka keseimbangan ada di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`. Keagresifan musuh per wave dan stage ada di `WaveManager`.
 
 ## Struktur
 - `src/model` - data dan aturan game
 - `src/view` - tampilan Swing, aset, suara, input
 - `src/presenter` - game loop 60 FPS, tabrakan, orkestrasi
-- `src/assets` - sprite, background, musik, dan font (Press Start 2P, lisensi OFL di `src/assets/fonts/OFL.txt`)
+- `src/assets` - sprite, background, suara (`InGame_Backsound`, `attack_sound`, `marking_sound` sudah dipotong bagian hening di akhirnya), dan font (Press Start 2P, lisensi OFL di `src/assets/fonts/OFL.txt`)
 - `aset` - file sumber Aseprite

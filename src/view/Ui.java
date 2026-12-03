@@ -1,0 +1,74 @@
+package view;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Gaya dan komponen sederhana yang dipakai bersama oleh semua menu. */
+final class Ui {
+    static final Color PANEL = new Color(32, 36, 52);
+    static final Color GOLD = new Color(255, 214, 80);
+    static final Color BUTTON = new Color(70, 80, 115);
+    static final Color BUTTON_HOVER = new Color(100, 112, 160);
+
+    private Ui() {
+    }
+
+    static void drawBox(Graphics2D g, Rectangle box) {
+        g.setColor(GOLD);
+        g.fillRect(box.x - 4, box.y - 4, box.width + 8, box.height + 8);
+        g.setColor(PANEL);
+        g.fillRect(box.x, box.y, box.width, box.height);
+    }
+
+    static void drawButton(Graphics2D g, Font font, Rectangle r, String label, Point hover) {
+        boolean over = hover != null && r.contains(hover);
+        g.setColor(over ? GOLD : new Color(20, 22, 32));
+        g.fillRect(r.x - 3, r.y - 3, r.width + 6, r.height + 6);
+        g.setColor(over ? BUTTON_HOVER : BUTTON);
+        g.fillRect(r.x, r.y, r.width, r.height);
+        g.setFont(font);
+        g.setColor(Color.WHITE);
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(label, r.x + (r.width - fm.stringWidth(label)) / 2,
+                r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2);
+    }
+
+    /** Teks di tengah lebar {@code width}; memakai font yang sedang aktif di {@code g}. */
+    static void drawCentered(Graphics2D g, int width, String text, int y) {
+        g.drawString(text, (width - g.getFontMetrics().stringWidth(text)) / 2, y);
+    }
+
+    /**
+     * Menggambar teks dengan pemotongan baris; baris lanjutan menjorok sepanjang
+     * {@code bullet}. @return y berikutnya
+     */
+    static int drawWrapped(Graphics2D g, String bullet, String text, int x, int y, int maxWidth) {
+        FontMetrics fm = g.getFontMetrics();
+        int lineHeight = fm.getHeight() + 5;
+        int indent = fm.stringWidth(bullet);
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : (bullet + text).split(" ")) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            int limit = lines.isEmpty() ? maxWidth : maxWidth - indent;
+            if (fm.stringWidth(candidate) > limit && line.length() > 0) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(candidate);
+            }
+        }
+        lines.add(line.toString());
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawString(lines.get(i), i == 0 ? x : x + indent, y);
+            y += lineHeight;
+        }
+        return y;
+    }
+}
