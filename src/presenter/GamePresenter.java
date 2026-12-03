@@ -7,9 +7,15 @@ import model.Entity;
 import model.GameState;
 import model.GameWorld;
 import model.Impact;
+import model.InfoCard;
+import model.SoundCue;
 import model.Virus;
+import model.VirusType;
 import model.WaveManager;
 import view.GameView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Game loop 60 FPS, tabrakan, serta orkestrasi model dan view. */
 public class GamePresenter implements Runnable {
@@ -23,7 +29,13 @@ public class GamePresenter implements Runnable {
     private DoctorType selectedType;
     /** Wave yang bannernya sudah ditampilkan. */
     private int shownWave = 1;
+    /** Suara yang dipicu dalam satu langkah; dikirim ke View setelah lock dilepas. */
+    private final List<PendingSound> pendingSounds = new ArrayList<>();
+    /** Penghitung frame untuk slow-mo upgrade pertama. */
+    private int slowTick;
     private volatile boolean running;
+
+    private record PendingSound(SoundCue cue, float pitch) { }
 
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view) {
         this.world = world;
@@ -36,6 +48,7 @@ public class GamePresenter implements Runnable {
             return;
         }
         running = true;
+        view.playSound(SoundCue.MENU_MUSIC);
         Thread thread = new Thread(this, "game-loop");
         thread.setDaemon(true);
         thread.start();
@@ -73,23 +86,34 @@ public class GamePresenter implements Runnable {
                 case INTRO -> {
                     refreshHud();
                     world.tickIntro();
+                    showDoctorsCardOnce();
                 }
                 case PLAYING -> {
-                    trackWaveBanner();
-                    world.tickWaveBanner();
-                    spawnEnemies();
-                    updateDoctors();
-                    updateViruses();
-                    updateImpacts();
-                    updateEffects();
-                    removeDeadEntities();
-                    refreshHud();
-                    checkEndConditions();
+                    // Upgrade pertama: game berjalan lambat sampai pemain meng-upgrade.
+                    if (!world.isUpgradeSlowMo() || slowTick++ % GameWorld.SLOW_MO_DIVISOR == 0) {
+                        step();
+                    }
                 }
+                case INFO -> world.tickInfo();
                 default -> { }
             }
         }
+        flushSounds();
         view.render();
+    }
+
+    /** Satu langkah simulasi permainan. */
+    private void step() {
+        trackWaveBanner();
+        world.tickWaveBanner();
+        spawnEnemies();
+        updateDoctors();
+        updateViruses();
+        updateImpacts();
+        updateEffects();
+        removeDeadEntities();
+        refreshHud();
+        checkEndConditions();
     }
 
     // ---------------- Input dari View ----------------
@@ -164,8 +188,48 @@ public class GamePresenter implements Runnable {
                 return false;
             }
             refreshHud();
+            if (!world.getTutorial().isUpgradeDone()) {
+                world.getTutorial().markUpgradeDone();
+                world.showInfo(InfoCard.upgradeResult(target));
+            }
             return true;
         }
+    }
+
+    /** Space: upgrade dokter terpilih ke tipe berikutnya. @return true bila berhasil */
+    public boolean onUpgradeSelectedRequested() {
+        DoctorType next;
+        synchronized (world) {
+            Doctor chosen = world.getSelectedDoctor();
+            next = chosen == null ? null : chosen.getType().next();
+        }
+        return next != null && onUpgradeRequested(next);
+    }
+
+    /**
+     * Enter di mode spawn: meletakkan dokter tipe 1 di titik (koordinat arena).
+     * @return true bila dokter berhasil diletakkan; mode spawn berakhir
+     */
+    public boolean onPlaceDoctorRequested(int x, int y) {
+        synchronized (world) {
+            if (world.getState() != GameState.PLAYING || selectedType == null
+                    || !world.spawnDoctor(selectedType, x, y)) {
+                return false;
+            }
+            selectedType = null;
+            refreshHud();
+            return true;
+        }
+    }
+
+    /** Menutup kartu info (klik, Enter, Space, atau Esc) dan melanjutkan game. */
+    public void onInfoDismissed() {
+        synchronized (world) {
+            if (world.canDismissInfo()) {
+                world.dismissInfo();
+            }
+        }
+        view.render();
     }
 
     /** Tombol Mulai di layar utama: permainan baru dari Stage 1 dimulai dengan animasi pembuka. */
@@ -174,25 +238,46 @@ public class GamePresenter implements Runnable {
             if (world.getState() != GameState.MENU) {
                 return;
             }
-            world.restart();
-            selectedType = null;
-            waveManager.startStage(world.getCurrentStage());
-            shownWave = 1;
-            refreshHud();
+            beginNewGame();
+            emit(SoundCue.GAME_MUSIC);
+        }
+        flushSounds();
+        view.render();
+    }
+
+    /** Tombol Ulangi di layar selesai: permainan baru dari Stage 1 (musik game terus berjalan). */
+    public void onRestartRequested() {
+        synchronized (world) {
+            if (world.getState() != GameState.GAME_COMPLETE) {
+                return;
+            }
+            beginNewGame();
         }
         view.render();
     }
 
-    /** Tombol Menu Utama di menu jeda: kembali ke layar utama (permainan berjalan dibuang). */
+    private void beginNewGame() {
+        world.restart();
+        selectedType = null;
+        waveManager.startStage(world.getCurrentStage());
+        shownWave = 1;
+        slowTick = 0;
+        refreshHud();
+    }
+
+    /** Menu Utama di menu jeda atau layar selesai: kembali ke layar utama (permainan dibuang). */
     public void onMenuRequested() {
         synchronized (world) {
-            if (world.getState() != GameState.PAUSED) {
+            if (world.getState() != GameState.PAUSED
+                    && world.getState() != GameState.GAME_COMPLETE) {
                 return;
             }
             selectedType = null;
             world.selectDoctor(null);
             world.returnToMenu();
+            emit(SoundCue.MENU_MUSIC);
         }
+        flushSounds();
         view.render();
     }
 
@@ -217,21 +302,70 @@ public class GamePresenter implements Runnable {
         synchronized (world) {
             GameState state = world.getState();
             if (state == GameState.MENU || state == GameState.INTRO
-                    || state == GameState.PLAYING || state == GameState.PAUSED) {
+                    || state == GameState.PLAYING || state == GameState.PAUSED
+                    || state == GameState.INFO || state == GameState.GAME_COMPLETE) {
                 return;
             }
             boolean nextStage = state == GameState.STAGE_CLEAR
                     && world.getCurrentStage() < GameWorld.MAX_STAGE;
             if (nextStage) {
                 world.startNextStage();
+                selectedType = null;
+                waveManager.startStage(world.getCurrentStage());
+                shownWave = 1;
+                refreshHud();
             } else {
-                world.restart();
+                beginNewGame();
             }
-            selectedType = null;
-            waveManager.startStage(world.getCurrentStage());
-            shownWave = 1;
-            refreshHud();
         }
+    }
+
+    // ---------------- Suara ----------------
+
+    private void emit(SoundCue cue) {
+        emit(cue, 0f);
+    }
+
+    /** Mencatat suara untuk diputar; dipanggil dengan lock world dipegang. Satu jenis sekali per langkah. */
+    private void emit(SoundCue cue, float pitch) {
+        for (PendingSound pending : pendingSounds) {
+            if (pending.cue() == cue) {
+                return;
+            }
+        }
+        pendingSounds.add(new PendingSound(cue, pitch));
+    }
+
+    /** Mengirim suara tercatat ke View di luar lock world agar game loop dan EDT tidak tertahan. */
+    private void flushSounds() {
+        List<PendingSound> toPlay;
+        synchronized (world) {
+            toPlay = new ArrayList<>(pendingSounds);
+            pendingSounds.clear();
+        }
+        for (PendingSound sound : toPlay) {
+            if (sound.pitch() > 0f) {
+                view.playSound(sound.cue(), sound.pitch());
+            } else {
+                view.playSound(sound.cue());
+            }
+        }
+    }
+
+    private static float attackPitch(DoctorType type) {
+        return switch (type) {
+            case TIPE_1 -> 1.12f;
+            case TIPE_2 -> 0.98f;
+            case TIPE_3 -> 0.86f;
+        };
+    }
+
+    private static float impactPitch(VirusType type) {
+        return switch (type) {
+            case BAKTERI -> 1.12f;
+            case VIRUS -> 1.00f;
+            case IMPOSTOR -> 0.86f;
+        };
     }
 
     // ---------------- Langkah per frame ----------------
@@ -240,6 +374,18 @@ public class GamePresenter implements Runnable {
         Virus virus = waveManager.update(world.getDoctors(), world.getViruses());
         if (virus != null) {
             world.getViruses().add(virus);
+            if (!world.getTutorial().isEnemyShown(virus.getType())) {
+                world.getTutorial().markEnemyShown(virus.getType());
+                world.showInfo(InfoCard.enemy(virus));
+            }
+        }
+    }
+
+    /** Kekuatan dokter dijelaskan sekali, saat permainan pertama berjalan. */
+    private void showDoctorsCardOnce() {
+        if (world.getState() == GameState.PLAYING && !world.getTutorial().isDoctorsShown()) {
+            world.getTutorial().markDoctorsShown();
+            world.showInfo(InfoCard.doctors());
         }
     }
 
@@ -249,6 +395,7 @@ public class GamePresenter implements Runnable {
             Entity hit = doctor.update(world.getRandom());
             if (hit != null) {
                 world.getEffects().add(new Effect(hit.getCenterX(), hit.getCenterY()));
+                emit(SoundCue.ATTACK, attackPitch(doctor.getType()));
             }
         }
     }
@@ -264,6 +411,7 @@ public class GamePresenter implements Runnable {
                     distracted, world.getRandom());
             if (virus.isReadyToDropImpact() && world.dropImpact(virus)) {
                 virus.resetImpactTimer();
+                emit(SoundCue.MARK, impactPitch(virus.getType()));
             }
         }
     }
@@ -319,8 +467,13 @@ public class GamePresenter implements Runnable {
             world.setState(GameState.GAME_OVER);
             view.showGameOver();
         } else if (waveManager.isStageComplete()) {
-            world.setState(GameState.STAGE_CLEAR);
-            view.showStageClear();
+            if (world.getCurrentStage() >= GameWorld.MAX_STAGE) {
+                world.setState(GameState.GAME_COMPLETE);
+                view.showGameComplete();
+            } else {
+                world.setState(GameState.STAGE_CLEAR);
+                view.showStageClear();
+            }
         }
     }
 }

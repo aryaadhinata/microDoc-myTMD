@@ -20,23 +20,23 @@ class InfoScreen {
                             + "mencapai 15, game over.",
                     "Saat dokter sibuk melawan satu musuh, musuh lain fokus membuat impact."},
             {"MELETAKKAN DOKTER",
-                    "Hanya Dokter Tipe 1 yang bisa dibuat. Tekan 1 (atau klik kartu), lalu klik "
-                            + "tempat kosong di peta.",
+                    "Hanya Dokter Tipe 1 yang bisa dibuat. Tekan 1 atau Enter (atau klik kartu), "
+                            + "lalu klik tempat kosong, atau tekan Enter lagi di posisi kursor.",
                     "Hijau: bisa diletakkan. Merah: poin kurang atau tempat terpakai. "
                             + "Batal: klik kanan."},
             {"UPGRADE DOKTER",
-                    "Klik dokter untuk memilihnya, lalu tekan 2 (ke Tipe 2) atau 3 (ke Tipe 3), "
-                            + "atau klik kartunya.",
+                    "Klik dokter untuk memilihnya, lalu tekan Space untuk naik satu tingkat "
+                            + "(atau 2 / 3, atau klik kartunya).",
                     "Harus berurutan: Tipe 1 ke 2, baru 2 ke 3. Tidak bisa langsung ke Tipe 3."},
             {"LAINNYA",
                     "Poin Achievement didapat dari mengalahkan musuh. Dokter dibawa ke stage "
                             + "berikutnya.",
-                    "Esc: jeda     M: musik nyala/mati"}
+                    "Tombol hamburger atau Esc: jeda     M: musik nyala/mati"}
     };
 
     /** Isi layar Kredit. Ubah teks di sini untuk menambah atau mengganti nama. */
     static final String[][] CREDITS = {
-            {"DOCTOR VS. VIRUS",
+            {"MICRODOC-MYTMD",
                     "Game 2D bergaya defense: dokter melawan bakteri, virus, dan impostor.",
                     "Dibuat dengan Java 21 dan Swing, arsitektur Model-View-Presenter."},
             {"PROYEK",

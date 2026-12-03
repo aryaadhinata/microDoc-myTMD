@@ -8,7 +8,7 @@ import java.awt.event.ActionEvent;
 
 public class MainFrame extends JFrame {
     public MainFrame(GamePanel panel, SoundPlayer sound) {
-        super("Doctor vs. Virus");
+        super("microDoc-myTMD");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setContentPane(panel);
         pack();
@@ -21,7 +21,7 @@ public class MainFrame extends JFrame {
         getRootPane().getActionMap().put("toggle-music", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                sound.toggle();
+                sound.toggleMusic();
             }
         });
     }

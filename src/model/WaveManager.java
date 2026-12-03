@@ -22,9 +22,17 @@ public class WaveManager {
             {2, 4, 9}
     };
     private static final int[] SPAWN_INTERVAL = {150, 120, 100};
-    /** Pengali keagresifan musuh per wave (lihat Virus). */
-    private static final double[] WAVE_AGGRESSION = {1.0, 1.25, 1.5};
-    private static final double STAGE_AGGRESSION_STEP = 0.3;
+    /**
+     * Pengali kekuatan musuh per wave. Nilainya sama di setiap stage (konstan);
+     * yang naik antar stage adalah pengali dasar stage (lihat {@link #scaleFor}).
+     */
+    private static final EnemyScale[] WAVE_SCALE = {
+            new EnemyScale(1.0, 1.0, 1.0, 1.0),
+            new EnemyScale(1.15, 1.1, 1.05, 1.15),
+            new EnemyScale(1.3, 1.25, 1.1, 1.3)
+    };
+    /** Stage berikutnya dimulai dari wave terakhir stage sebelumnya dikali angka ini. */
+    private static final double STAGE_FACTOR = 1.5;
 
     private final Random random;
     private final ArrayDeque<VirusType> queue = new ArrayDeque<>();
@@ -103,12 +111,11 @@ public class WaveManager {
      * dokter dan musuh lain. Bila belum ada tempat, dicoba lagi frame berikutnya.
      */
     private Virus createVirus(VirusType type, List<Doctor> doctors, List<Virus> viruses) {
-        // Makin tinggi wave dan stage, makin tebal HP musuh.
-        double multiplier = (1.0 + 0.2 * (currentWave - 1)) * (1.0 + 0.3 * (stage - 1));
-        int hp = (int) Math.round(type.getBaseHp() * multiplier);
+        EnemyScale scale = scaleFor(stage, currentWave);
+        int hp = (int) Math.round(type.getBaseHp() * scale.hp());
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
             Virus virus = new Virus(type, Arena.randomX(random), Arena.randomY(random),
-                    hp, getAggression());
+                    hp, scale);
             if (isFarEnough(virus, doctors) && isFarEnough(virus, viruses)) {
                 return virus;
             }
@@ -125,9 +132,23 @@ public class WaveManager {
         return true;
     }
 
-    /** Keagresifan musuh pada wave dan stage saat ini. */
-    public double getAggression() {
-        return WAVE_AGGRESSION[currentWave - 1] * (1.0 + STAGE_AGGRESSION_STEP * (stage - 1));
+    /**
+     * Pengali kekuatan musuh pada stage dan wave tertentu. Stage 1 memakai
+     * pengali wave apa adanya. Setiap stage berikutnya dimulai dari keadaan
+     * wave 3 stage sebelumnya dikali {@value #STAGE_FACTOR}, lalu pengali wave
+     * yang sama dipakai lagi.
+     */
+    public static EnemyScale scaleFor(int stage, int wave) {
+        EnemyScale stageBase = EnemyScale.NONE;
+        for (int s = 2; s <= stage; s++) {
+            stageBase = stageBase.times(WAVE_SCALE[MAX_WAVE - 1]).times(STAGE_FACTOR);
+        }
+        return stageBase.times(WAVE_SCALE[wave - 1]);
+    }
+
+    /** Pengali kekuatan musuh pada stage dan wave saat ini. */
+    public EnemyScale getScale() {
+        return scaleFor(stage, currentWave);
     }
 
     public int getCurrentWave() {

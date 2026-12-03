@@ -18,7 +18,7 @@ public class Virus extends Entity {
     private static final int FOCUS_RATE = 2;
 
     private final VirusType type;
-    private final double aggression;
+    private final EnemyScale scale;
     private int spawnAge;
     private int attackCooldown;
     private int impactTimer;
@@ -28,17 +28,19 @@ public class Virus extends Entity {
     private boolean focused;
 
     public Virus(VirusType type, double centerX, double centerY, int hp) {
-        this(type, centerX, centerY, hp, 1.0);
+        this(type, centerX, centerY, hp, EnemyScale.NONE);
     }
 
     /**
-     * @param aggression pengali keagresifan (1.0 = dasar). Mempercepat gerak,
-     *                   penaruhan impact, dan serangan, serta memperluas jarak kejar.
+     * @param hp    HP awal (sudah termasuk pengali HP)
+     * @param scale pengali stage dan wave: kecepatan, damage, dan keagresifan
+     *              (serangan serta penaruhan impact lebih sering, jarak kejar
+     *              lebih jauh)
      */
-    public Virus(VirusType type, double centerX, double centerY, int hp, double aggression) {
+    public Virus(VirusType type, double centerX, double centerY, int hp, EnemyScale scale) {
         super(centerX, centerY, HITBOX_SIZE, HITBOX_SIZE, hp);
         this.type = type;
-        this.aggression = aggression;
+        this.scale = scale;
         this.attackCooldown = attackInterval() / 2;
         this.impactTimer = impactInterval() / 3;
     }
@@ -59,8 +61,9 @@ public class Virus extends Entity {
             attackCooldown--;
         }
         Doctor foe = attacker;
-        if (foe == null && !distracted && nearest != null
-                && distanceTo(nearest) <= CHASE_RANGE * aggression) {
+        boolean mayChase = !distracted || type.isRelentless();
+        if (foe == null && mayChase && nearest != null
+                && distanceTo(nearest) <= chaseRange()) {
             foe = nearest;
         }
         focused = foe == null && distracted;
@@ -74,9 +77,9 @@ public class Virus extends Entity {
     private void fight(Doctor foe) {
         hasWanderPoint = false;
         if (!isInAttackRange(foe)) {
-            moveToward(foe, type.getSpeed() * aggression);
+            moveToward(foe, getSpeed());
         } else if (attackCooldown == 0) {
-            foe.takeDamage(type.getDamage());
+            foe.takeDamage(getDamage());
             attackCooldown = attackInterval();
         }
     }
@@ -91,17 +94,21 @@ public class Virus extends Entity {
             wanderY = Arena.randomY(random);
             hasWanderPoint = true;
         }
-        if (moveToward(wanderX, wanderY, type.getSpeed() * aggression)) {
+        if (moveToward(wanderX, wanderY, getSpeed())) {
             hasWanderPoint = false;
         }
     }
 
+    private double chaseRange() {
+        return CHASE_RANGE * type.getChaseFactor() * scale.aggression();
+    }
+
     private int attackInterval() {
-        return (int) (ATTACK_INTERVAL / aggression);
+        return Math.max(1, (int) (ATTACK_INTERVAL / scale.aggression()));
     }
 
     private int impactInterval() {
-        return (int) (type.getImpactInterval() / aggression);
+        return Math.max(1, (int) (type.getImpactInterval() / scale.aggression()));
     }
 
     public boolean isSpawning() {
@@ -130,7 +137,17 @@ public class Virus extends Entity {
     }
 
     public double getAggression() {
-        return aggression;
+        return scale.aggression();
+    }
+
+    /** Kecepatan gerak sebenarnya (piksel per frame). */
+    public double getSpeed() {
+        return type.getSpeed() * scale.speed();
+    }
+
+    /** Damage per serangan sebenarnya. */
+    public int getDamage() {
+        return (int) Math.round(type.getDamage() * scale.damage());
     }
 
     public int getAchievementReward() {

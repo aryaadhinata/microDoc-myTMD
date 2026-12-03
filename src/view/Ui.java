@@ -26,6 +26,14 @@ final class Ui {
         g.fillRect(box.x, box.y, box.width, box.height);
     }
 
+    /** Balok kecil berbingkai emas dengan isi {@code fill}. */
+    static void drawBox(Graphics2D g, Rectangle box, Color fill) {
+        g.setColor(GOLD);
+        g.fillRect(box.x - 3, box.y - 3, box.width + 6, box.height + 6);
+        g.setColor(fill);
+        g.fillRect(box.x, box.y, box.width, box.height);
+    }
+
     static void drawButton(Graphics2D g, Font font, Rectangle r, String label, Point hover) {
         boolean over = hover != null && r.contains(hover);
         g.setColor(over ? GOLD : new Color(20, 22, 32));

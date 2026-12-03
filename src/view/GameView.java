@@ -1,5 +1,7 @@
 package view;
 
+import model.SoundCue;
+
 /** Kontrak komunikasi dari Presenter ke View. Dipanggil dari thread game loop. */
 public interface GameView {
     void render();
@@ -9,4 +11,14 @@ public interface GameView {
     void showStageClear();
 
     void showGameOver();
+
+    /** Semua stage selesai. */
+    void showGameComplete();
+
+    void playSound(SoundCue cue);
+
+    /** Memutar efek suara dengan preferensi pitch (1.0 = normal). */
+    default void playSound(SoundCue cue, float pitch) {
+        playSound(cue);
+    }
 }

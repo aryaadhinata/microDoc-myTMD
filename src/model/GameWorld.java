@@ -18,6 +18,10 @@ public class GameWorld {
     public static final int INTRO_FRAMES = 240;
     /** Lama banner "Wave n/3" di tengah stage (frame). */
     public static final int WAVE_BANNER_FRAMES = 120;
+    /** Kartu info baru bisa ditutup setelah sekian frame, agar tidak tertutup tak sengaja. */
+    public static final int INFO_LOCK_FRAMES = 30;
+    /** Saat slow-mo upgrade, hanya satu dari sekian frame yang disimulasikan. */
+    public static final int SLOW_MO_DIVISOR = 4;
     /** Setengah lebar area klik di sekitar sasaran. */
     private static final int CLICK_RADIUS = 48;
     /** Tambahan area klik di sekeliling dokter. */
@@ -35,6 +39,9 @@ public class GameWorld {
     private Doctor selectedDoctor;
     private int introAge;
     private int waveBannerAge = -1;
+    private final Tutorial tutorial = new Tutorial();
+    private InfoCard infoCard;
+    private int infoAge;
 
     public GameWorld() {
         this(new Random());
@@ -79,6 +86,7 @@ public class GameWorld {
         state = GameState.INTRO;
         introAge = 0;
         waveBannerAge = -1;
+        infoCard = null;
         selectedDoctor = null;
         viruses.clear();
         impacts.clear();
@@ -88,6 +96,7 @@ public class GameWorld {
     /** Kembali ke layar utama. Permainan yang berjalan dibuang saat Mulai ditekan lagi. */
     public void returnToMenu() {
         state = GameState.MENU;
+        infoCard = null;
     }
 
     /** Animasi dokter mengejar musuh di layar utama. */
@@ -250,6 +259,60 @@ public class GameWorld {
         achievementScore -= target.getCost();
         selectedDoctor.upgrade();
         return true;
+    }
+
+    // ---------------- Kartu info dan slow-mo ----------------
+
+    public Tutorial getTutorial() {
+        return tutorial;
+    }
+
+    /** Menghentikan game dan menampilkan kartu. */
+    public void showInfo(InfoCard card) {
+        infoCard = card;
+        infoAge = 0;
+        state = GameState.INFO;
+    }
+
+    /** Maju satu frame saat kartu tampil (hanya untuk penghitung kunci). */
+    public void tickInfo() {
+        infoAge++;
+    }
+
+    public boolean canDismissInfo() {
+        return state == GameState.INFO && infoAge >= INFO_LOCK_FRAMES;
+    }
+
+    /** Menutup kartu dan melanjutkan permainan. */
+    public void dismissInfo() {
+        if (state == GameState.INFO) {
+            infoCard = null;
+            state = GameState.PLAYING;
+        }
+    }
+
+    /** Kartu yang sedang tampil, atau null. */
+    public InfoCard getInfoCard() {
+        return infoCard;
+    }
+
+    /** True bila ada dokter hidup yang bisa di-upgrade dengan skor sekarang. */
+    public boolean isAnyUpgradeAffordable() {
+        for (Doctor doctor : doctors) {
+            DoctorType next = doctor.getType().next();
+            if (!doctor.isDead() && next != null && achievementScore >= next.getCost()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Game diperlambat sampai pemain melakukan upgrade pertamanya. Hanya
+     * berlaku sekali; upgrade berikutnya tanpa efek.
+     */
+    public boolean isUpgradeSlowMo() {
+        return state == GameState.PLAYING && !tutorial.isUpgradeDone() && isAnyUpgradeAffordable();
     }
 
     // ---------------- Banner Stage / Wave ----------------
