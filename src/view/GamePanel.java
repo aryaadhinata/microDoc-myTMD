@@ -8,6 +8,7 @@ import model.Effect;
 import model.Entity;
 import model.GameState;
 import model.GameWorld;
+import model.SoundCue;
 import model.Impact;
 import model.Virus;
 import model.WaveManager;
@@ -135,6 +136,11 @@ public class GamePanel extends JPanel implements GameView {
     @Override
     public void showStageClear() {
         overlay = Overlay.STAGE_CLEAR;
+    }
+
+    @Override
+    public void playSound(SoundCue cue) {
+        sound.play(cue);
     }
 
     @Override
@@ -281,7 +287,7 @@ public class GamePanel extends JPanel implements GameView {
                 pauseMenu.reset();
                 presenter.onPauseToggled();
             }
-            case TOGGLE_MUSIC -> sound.toggle();
+            case TOGGLE_MUSIC -> sound.toggleMusic();
             case MAIN_MENU -> {
                 pauseMenu.reset();
                 homeScreen.reset();
@@ -355,7 +361,7 @@ public class GamePanel extends JPanel implements GameView {
         }
         drawOverlay(g);
         if (isPaused()) {
-            pauseMenu.draw(g, hover, sound.isPlaying());
+            pauseMenu.draw(g, hover, sound.isMusicOn());
         }
         g.dispose();
         Toolkit.getDefaultToolkit().sync();

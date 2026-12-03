@@ -21,7 +21,7 @@ public class MainFrame extends JFrame {
         getRootPane().getActionMap().put("toggle-music", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                sound.toggle();
+                sound.toggleMusic();
             }
         });
     }

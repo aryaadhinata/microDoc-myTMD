@@ -7,9 +7,13 @@ import model.Entity;
 import model.GameState;
 import model.GameWorld;
 import model.Impact;
+import model.SoundCue;
 import model.Virus;
 import model.WaveManager;
 import view.GameView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Game loop 60 FPS, tabrakan, serta orkestrasi model dan view. */
 public class GamePresenter implements Runnable {
@@ -23,6 +27,8 @@ public class GamePresenter implements Runnable {
     private DoctorType selectedType;
     /** Wave yang bannernya sudah ditampilkan. */
     private int shownWave = 1;
+    /** Suara yang dipicu dalam satu langkah; dikirim ke View setelah lock dilepas. */
+    private final List<SoundCue> pendingSounds = new ArrayList<>();
     private volatile boolean running;
 
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view) {
@@ -36,6 +42,7 @@ public class GamePresenter implements Runnable {
             return;
         }
         running = true;
+        view.playSound(SoundCue.MENU_MUSIC);
         Thread thread = new Thread(this, "game-loop");
         thread.setDaemon(true);
         thread.start();
@@ -89,6 +96,7 @@ public class GamePresenter implements Runnable {
                 default -> { }
             }
         }
+        flushSounds();
         view.render();
     }
 
@@ -179,7 +187,9 @@ public class GamePresenter implements Runnable {
             waveManager.startStage(world.getCurrentStage());
             shownWave = 1;
             refreshHud();
+            emit(SoundCue.GAME_MUSIC);
         }
+        flushSounds();
         view.render();
     }
 
@@ -192,7 +202,9 @@ public class GamePresenter implements Runnable {
             selectedType = null;
             world.selectDoctor(null);
             world.returnToMenu();
+            emit(SoundCue.MENU_MUSIC);
         }
+        flushSounds();
         view.render();
     }
 
@@ -234,6 +246,27 @@ public class GamePresenter implements Runnable {
         }
     }
 
+    // ---------------- Suara ----------------
+
+    /** Mencatat suara untuk diputar; dipanggil dengan lock world dipegang. Satu jenis sekali per langkah. */
+    private void emit(SoundCue cue) {
+        if (!pendingSounds.contains(cue)) {
+            pendingSounds.add(cue);
+        }
+    }
+
+    /** Mengirim suara tercatat ke View di luar lock world agar game loop dan EDT tidak tertahan. */
+    private void flushSounds() {
+        List<SoundCue> toPlay;
+        synchronized (world) {
+            toPlay = new ArrayList<>(pendingSounds);
+            pendingSounds.clear();
+        }
+        for (SoundCue cue : toPlay) {
+            view.playSound(cue);
+        }
+    }
+
     // ---------------- Langkah per frame ----------------
 
     private void spawnEnemies() {
@@ -249,6 +282,7 @@ public class GamePresenter implements Runnable {
             Entity hit = doctor.update(world.getRandom());
             if (hit != null) {
                 world.getEffects().add(new Effect(hit.getCenterX(), hit.getCenterY()));
+                emit(SoundCue.ATTACK);
             }
         }
     }
@@ -264,6 +298,7 @@ public class GamePresenter implements Runnable {
                     distracted, world.getRandom());
             if (virus.isReadyToDropImpact() && world.dropImpact(virus)) {
                 virus.resetImpactTimer();
+                emit(SoundCue.MARK);
             }
         }
     }

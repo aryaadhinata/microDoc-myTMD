@@ -17,7 +17,7 @@ java -cp out Main
 ## Layar utama
 - Game dibuka di layar utama dengan menu vertikal: **Mulai**, **Bantuan**, **Kredit**, **Keluar**. `Esc` menutup Bantuan/Kredit.
 - Latarnya background Stage 1 (kulit) dan Stage 2 (tulang) yang ditumpuk dan dikaburkan seperti rontgen (`XrayBackground`).
-- Di bagian bawah ada animasi platformer (`HomeScene`): satu dokter tiap tipe mengejar satu musuh tiap jenis. Musuh yang keluar di kanan muncul lagi dari kiri; dokter tidak pernah keluar layar, ia berbalik arah dan melompati musuh yang berpapasan.
+- Di bagian bawah ada animasi platformer pada satu garis tanpa lantai (`HomeScene`). Tiga dokter (satu tiap tipe) **berkerumun** di tengah, sedangkan tiga musuh (bakteri, virus, impostor) muncul **terpisah dari samping**. Dokter menghampiri musuh terdekat; begitu dekat, musuh **kabur** keluar layar lalu muncul lagi dari **ujung seberangnya**, dan seterusnya. Dokter tidak pernah keluar layar. Dua musuh yang berpapasan saling melompat agar tidak bertumpuk.
 - Teks Kredit ada di `InfoScreen.CREDITS`.
 
 ## Cara bermain
@@ -38,7 +38,19 @@ java -cp out Main
   - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh lebih agresif.
 - **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn.
 - `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
-- Tombol `M` menyalakan/mematikan musik.
+- Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati).
+
+## Suara
+Presenter memicu `SoundCue`, View (`SoundPlayer`) yang memutarnya:
+
+| Cue | Berkas | Kapan |
+|---|---|---|
+| `MENU_MUSIC` | `backsound.wav` | hanya di layar utama |
+| `GAME_MUSIC` | `InGame_Backsound.wav` | sejak Mulai ditekan sampai kembali ke layar utama |
+| `ATTACK` | `attack_sound.wav` | dokter memberikan serangan |
+| `MARK` | `marking_sound.wav` | musuh meninggalkan impact |
+
+Kedua musik **fade-in** selama 2 detik (`SoundPlayer.FADE_IN_MS`) dan berganti dengan fade-out 0,5 detik. Volume tiap suara diatur di `SoundPlayer` (`MUSIC_GAIN_DB` dan tabel `SPECS`).
 
 | Dokter | Sprite | Biaya | Damage | HP |
 |---|---|---|---|---|

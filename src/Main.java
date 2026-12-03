@@ -20,7 +20,6 @@ public class Main {
             panel.setPresenter(presenter);
 
             frame.setVisible(true);
-            sound.loop();
             presenter.start();
         });
     }

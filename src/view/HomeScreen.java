@@ -5,12 +5,10 @@ import model.HomeScene;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.util.Comparator;
 
 /**
  * Layar utama: latar rontgen, menu vertikal (Mulai, Bantuan, Kredit, Keluar),
@@ -28,8 +26,6 @@ public class HomeScreen {
     private static final int BUTTON_GAP = 12;
     private static final int BUTTON_TOP = 215;
     private static final int SPRITE = ShadowPainter.SPRITE;
-    /** Tepi atas lantai: tepat di bawah kaki pada jalur terjauh. */
-    private static final int FLOOR_TOP = HomeScene.FLOOR_Y + 18;
     private static final Color RED = new Color(235, 70, 70);
 
     private final AssetLoader assets;
@@ -100,7 +96,6 @@ public class HomeScreen {
 
     public void draw(Graphics2D g, HomeScene scene, Point hover) {
         background.draw(g, scene.getFrame());
-        drawFloor(g);
         drawRunners(g, scene);
         if (screen == Screen.MAIN) {
             drawMenu(g, hover);
@@ -151,24 +146,13 @@ public class HomeScreen {
 
     // ---------------- Animasi platformer ----------------
 
-    private void drawFloor(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, FLOOR_TOP, new Color(8, 20, 38, 215),
-                0, height, new Color(2, 8, 18, 245)));
-        g.fillRect(0, FLOOR_TOP, width, height - FLOOR_TOP);
-        g.setColor(new Color(120, 220, 255, 170));
-        g.fillRect(0, FLOOR_TOP, width, 3);
-        // Garis ubin piksel di lantai.
-        g.setColor(new Color(120, 220, 255, 36));
-        for (int x = 0; x < width; x += 48) {
-            g.fillRect(x, FLOOR_TOP + 3, 2, height - FLOOR_TOP);
-        }
-    }
-
+    /** Semua karakter berada di satu garis; tanpa lantai, hanya bayangan di bawah kaki. */
     private void drawRunners(Graphics2D g, HomeScene scene) {
-        // Jalur yang lebih depan digambar belakangan.
-        scene.getRunners().stream()
-                .sorted(Comparator.comparingInt(HomeScene.Runner::getLane))
-                .forEach(runner -> drawRunner(g, runner));
+        for (HomeScene.Runner runner : scene.getRunners()) {
+            if (runner.isVisible()) {
+                drawRunner(g, runner);
+            }
+        }
     }
 
     private void drawRunner(Graphics2D g, HomeScene.Runner runner) {
@@ -190,17 +174,13 @@ public class HomeScreen {
         }
     }
 
-    /** Sheet dokter: frame 7-8 adalah tampak samping kanan; ke kiri dicerminkan. */
+    /** Sheet dokter: frame 0-3 depan, 7-8 samping kanan; ke kiri dicerminkan. */
     private void drawDoctor(Graphics2D g, HomeScene.Runner runner, int x, int y) {
         BufferedImage[] frames = assets.doctor(runner.getDoctorType());
-        int frame;
-        if (runner.isAirborne()) {
-            frame = 8;
-        } else if (runner.isMoving()) {
-            frame = 7 + (runner.getTick() / 7) % 2;
-        } else {
-            frame = 7;
-        }
+        // Berlari: langkah samping. Diam: tampak depan, sama seperti dokter di arena.
+        int frame = runner.isMoving()
+                ? 7 + (runner.getTick() / 7) % 2
+                : (runner.getTick() / 18) % 4;
         if (runner.isFacingRight()) {
             g.drawImage(frames[frame], x, y, SPRITE, SPRITE, null);
         } else {
