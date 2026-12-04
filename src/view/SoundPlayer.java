@@ -2,7 +2,10 @@ package view;
 
 import model.SoundCue;
 
+<<<<<<< HEAD
 import javax.sound.sampled.AudioFormat;
+=======
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
@@ -10,12 +13,18 @@ import javax.sound.sampled.FloatControl;
 import java.io.BufferedInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+<<<<<<< HEAD
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+=======
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 
@@ -23,10 +32,16 @@ import java.util.concurrent.ScheduledExecutorService;
  * Memutar musik dan efek suara untuk {@link SoundCue}.
  *
  * <p>Musik selalu masuk dengan fade-in agar tidak mengagetkan, dan berganti
+<<<<<<< HEAD
  * dengan fade-out singkat. Efek suara memakai beberapa variasi pitch agar
  * serangan dokter dan impact musuh tidak terdengar seragam, sekaligus menjaga
  * suara beruntun tidak saling memotong. Bila perangkat audio atau berkas suara
  * tidak ada, game tetap jalan tanpa suara.
+=======
+ * dengan fade-out singkat. Efek suara memakai beberapa suara cadangan per jenis
+ * supaya serangan beruntun tidak saling memotong. Bila perangkat audio atau
+ * berkas suara tidak ada, game tetap jalan tanpa suara.
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
  */
 public class SoundPlayer {
     /** Lama musik naik dari senyap ke volume penuh. */
@@ -40,10 +55,13 @@ public class SoundPlayer {
 
     private static final long TICK_MS = 25;
     private static final long MAX_STEP_MS = 200;
+<<<<<<< HEAD
     /** Variasi pengali pitch untuk efek suara (±3 semitone, ~1 semitone per langkah). */
     private static final float[] EFFECT_PITCHES = {0.82f, 0.88f, 0.94f, 1.00f, 1.06f, 1.13f, 1.20f};
     /** Jumlah kandidat pitch terdekat yang diacak saat preferensi pitch diberikan. */
     private static final int VARIATION_POOL = 4;
+=======
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 
     /** Satu suara yang bisa diputar. Implementasi nyata memakai {@link Clip}. */
     public interface Voice {
@@ -60,6 +78,7 @@ public class SoundPlayer {
     /** Memuat satu berkas suara dari folder aset. */
     public interface VoiceLoader {
         Voice load(String resource) throws Exception;
+<<<<<<< HEAD
 
         /** Memuat berkas suara dengan pengali pitch tertentu (1.0 = asli). */
         default Voice load(String resource, float pitch) throws Exception {
@@ -73,16 +92,30 @@ public class SoundPlayer {
     private record PitchedVoice(Voice voice, float pitch) { }
 
     private record PcmAudio(AudioFormat format, byte[] samples) { }
+=======
+    }
+
+    /** Berkas dan volume tiap cue; efek diberi {@code voices} cadangan. */
+    private record Spec(String file, float gainDb, int voices) { }
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 
     private static final Map<SoundCue, Spec> SPECS = new EnumMap<>(SoundCue.class);
 
     static {
+<<<<<<< HEAD
         float[] unity = {1.0f};
         SPECS.put(SoundCue.MENU_MUSIC, new Spec("sounds/backsound.wav", MUSIC_GAIN_DB, unity));
         SPECS.put(SoundCue.GAME_MUSIC, new Spec("sounds/InGame_Backsound.wav", MUSIC_GAIN_DB, unity));
         // attack_sound.wav aslinya pelan (puncak -17 dBFS), jadi dinaikkan.
         SPECS.put(SoundCue.ATTACK, new Spec("sounds/attack_sound.wav", 6f, EFFECT_PITCHES));
         SPECS.put(SoundCue.MARK, new Spec("sounds/marking_sound.wav", -3f, EFFECT_PITCHES));
+=======
+        SPECS.put(SoundCue.MENU_MUSIC, new Spec("sounds/backsound.wav", MUSIC_GAIN_DB, 1));
+        SPECS.put(SoundCue.GAME_MUSIC, new Spec("sounds/InGame_Backsound.wav", MUSIC_GAIN_DB, 1));
+        // attack_sound.wav aslinya pelan (puncak -17 dBFS), jadi dinaikkan.
+        SPECS.put(SoundCue.ATTACK, new Spec("sounds/attack_sound.wav", 6f, 3));
+        SPECS.put(SoundCue.MARK, new Spec("sounds/marking_sound.wav", -3f, 3));
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     }
 
     /** Keadaan fade satu musik: {@code level} 0 (senyap) sampai 1 (penuh). */
@@ -92,16 +125,25 @@ public class SoundPlayer {
         boolean playing;
     }
 
+<<<<<<< HEAD
     private final Map<SoundCue, List<PitchedVoice>> voices = new EnumMap<>(SoundCue.class);
     private final Map<SoundCue, Fade> fades = new EnumMap<>(SoundCue.class);
     private final Map<SoundCue, Integer> lastVoiceIndex = new EnumMap<>(SoundCue.class);
     private final Random random;
+=======
+    private final Map<SoundCue, List<Voice>> voices = new EnumMap<>(SoundCue.class);
+    private final Map<SoundCue, Fade> fades = new EnumMap<>(SoundCue.class);
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     private SoundCue music;
     private boolean musicOn = true;
     private long lastTickMs = -1;
 
     public SoundPlayer() {
+<<<<<<< HEAD
         this(new ClipLoader(), true, new Random());
+=======
+        this(SoundPlayer::loadClip, true);
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     }
 
     /**
@@ -109,6 +151,7 @@ public class SoundPlayer {
      * @param autoTick true menjalankan pengatur fade di thread latar; tes memanggil {@link #tick}
      */
     public SoundPlayer(VoiceLoader loader, boolean autoTick) {
+<<<<<<< HEAD
         this(loader, autoTick, new Random());
     }
 
@@ -123,6 +166,17 @@ public class SoundPlayer {
                     if (voice != null) {
                         voice.setGainDb(entry.getKey().isMusic() ? SILENT_DB : entry.getValue().gainDb());
                         list.add(new PitchedVoice(voice, pitch));
+=======
+        boolean any = false;
+        for (Map.Entry<SoundCue, Spec> entry : SPECS.entrySet()) {
+            List<Voice> list = new ArrayList<>();
+            try {
+                for (int i = 0; i < entry.getValue().voices(); i++) {
+                    Voice voice = loader.load(entry.getValue().file());
+                    if (voice != null) {
+                        voice.setGainDb(entry.getKey().isMusic() ? SILENT_DB : entry.getValue().gainDb());
+                        list.add(voice);
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
                     }
                 }
             } catch (Exception e) {
@@ -146,6 +200,7 @@ public class SoundPlayer {
         }
     }
 
+<<<<<<< HEAD
     /** Musik: berganti ke cue ini dengan fade. Efek: diputar sekali dengan variasi pitch. */
     public synchronized void play(SoundCue cue) {
         play(cue, 0f);
@@ -156,13 +211,21 @@ public class SoundPlayer {
      * {@code preferredPitch} (bila &gt; 0) dan menghindari pengulangan pitch terakhir.
      */
     public synchronized void play(SoundCue cue, float preferredPitch) {
+=======
+    /** Musik: berganti ke cue ini dengan fade. Efek: diputar sekali. */
+    public synchronized void play(SoundCue cue) {
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
         if (cue.isMusic()) {
             if (cue != music) {
                 music = cue;
                 applyMusicTargets();
             }
         } else {
+<<<<<<< HEAD
             playEffect(cue, preferredPitch);
+=======
+            playEffect(cue);
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
         }
     }
 
@@ -196,7 +259,11 @@ public class SoundPlayer {
             applyLevel(entry.getKey(), fade.level);
             if (fade.level <= 0 && fade.target <= 0) {
                 fade.playing = false;
+<<<<<<< HEAD
                 voices.get(entry.getKey()).forEach(pv -> pv.voice().stop());
+=======
+                voices.get(entry.getKey()).forEach(Voice::stop);
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
             }
         }
     }
@@ -206,19 +273,28 @@ public class SoundPlayer {
             Fade fade = entry.getValue();
             boolean wanted = musicOn && entry.getKey() == music;
             fade.target = wanted ? 1 : 0;
+<<<<<<< HEAD
             List<PitchedVoice> list = voices.get(entry.getKey());
+=======
+            List<Voice> list = voices.get(entry.getKey());
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
             if (wanted && !fade.playing && !list.isEmpty()) {
                 // Mulai dari senyap lalu naik; gain diset sebelum diputar agar tidak ada letupan.
                 fade.level = 0;
                 fade.playing = true;
                 applyLevel(entry.getKey(), 0);
+<<<<<<< HEAD
                 list.get(0).voice().start(true);
+=======
+                list.get(0).start(true);
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
             }
         }
     }
 
     private void applyLevel(SoundCue cue, double level) {
         float db = level <= 0.001 ? SILENT_DB : (float) (20 * Math.log10(level));
+<<<<<<< HEAD
         voices.get(cue).forEach(pv -> pv.voice().setGainDb(SPECS.get(cue).gainDb() + db));
     }
 
@@ -353,6 +429,32 @@ public class SoundPlayer {
             }
         }
         return dst;
+=======
+        voices.get(cue).forEach(voice -> voice.setGainDb(SPECS.get(cue).gainDb() + db));
+    }
+
+    private void playEffect(SoundCue cue) {
+        List<Voice> list = voices.get(cue);
+        if (list.isEmpty()) {
+            return;
+        }
+        for (Voice voice : list) {
+            if (!voice.isRunning()) {
+                voice.start(false);
+                return;
+            }
+        }
+        list.get(0).start(false); // semua sibuk: ulangi yang pertama
+    }
+
+    private static Voice loadClip(String resource) throws Exception {
+        try (InputStream in = new BufferedInputStream(AssetLoader.resource(resource).openStream());
+             AudioInputStream audio = AudioSystem.getAudioInputStream(in)) {
+            Clip clip = AudioSystem.getClip();
+            clip.open(audio);
+            return new ClipVoice(clip);
+        }
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     }
 
     /** {@link Voice} berbasis {@link Clip} Java Sound. */

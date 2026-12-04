@@ -18,7 +18,10 @@ java -cp out Main
 - Game dibuka di layar utama dengan menu vertikal: **Mulai**, **Bantuan**, **Kredit**, **Keluar**. `Esc` menutup Bantuan/Kredit.
 - Latarnya background Stage 1 (kulit) dan Stage 2 (tulang) yang ditumpuk dan dikaburkan seperti rontgen (`XrayBackground`).
 - Di bagian bawah ada animasi platformer pada satu garis tanpa lantai (`HomeScene`). Tiga dokter (satu tiap tipe) **berkerumun** di tengah, sedangkan tiga musuh (bakteri, virus, impostor) muncul **terpisah dari samping**. Dokter menghampiri musuh terdekat; begitu dekat, musuh **kabur** keluar layar lalu muncul lagi dari **ujung seberangnya**, dan seterusnya. Dokter tidak pernah keluar layar. Dua musuh yang berpapasan saling melompat agar tidak bertumpuk.
+<<<<<<< HEAD
 - Judul satu baris **micro-Doc**; tulisan kecil **myTMD** miring 30 derajat menimpa "Doc" dan berdenyut pelan (gaya splash menu Minecraft). Tombol `M` tetap menyalakan/mematikan musik, tetapi tidak ada teks petunjuknya di layar.
+=======
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 - Teks Kredit ada di `InfoScreen.CREDITS`.
 
 ## Cara bermain
@@ -39,6 +42,7 @@ java -cp out Main
   - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh jauh lebih kuat (lihat Musuh).
 - Setelah Stage 2 selesai muncul kotak "Selamat kamu sudah menyelesaikan game ini" dengan tiga tombol: **Ulangi** (permainan baru dari Stage 1), **Menu Utama**, dan **Keluar**.
 - **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn.
+<<<<<<< HEAD
 - Tombol **hamburger** di kanan atas atau `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
 - Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati).
 
@@ -63,6 +67,11 @@ Stage 2 dimulai dari keadaan **Stage 1 wave 3/3 dikali 1,5**, lalu pengali wave 
 | Stage 1 wave 1 / 2 / 3 | x1,00 / 1,15 / 1,30 | x1,00 / 1,10 / 1,25 | x1,00 / 1,05 / 1,10 | x1,00 / 1,15 / 1,30 |
 | Stage 2 wave 1 / 2 / 3 | x1,95 / 2,24 / 2,54 | x1,88 / 2,06 / 2,34 | x1,65 / 1,73 / 1,82 | x1,95 / 2,24 / 2,54 |
 
+=======
+- `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
+- Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati).
+
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 ## Suara
 Presenter memicu `SoundCue`, View (`SoundPlayer`) yang memutarnya:
 
@@ -73,7 +82,11 @@ Presenter memicu `SoundCue`, View (`SoundPlayer`) yang memutarnya:
 | `ATTACK` | `attack_sound.wav` | dokter memberikan serangan |
 | `MARK` | `marking_sound.wav` | musuh meninggalkan impact |
 
+<<<<<<< HEAD
 Kedua musik **fade-in** selama 2 detik (`SoundPlayer.FADE_IN_MS`) dan berganti dengan fade-out 0,5 detik. Volume tiap suara diatur di `SoundPlayer` (`MUSIC_GAIN_DB` dan tabel `SPECS`). Efek `ATTACK` dan `MARK` dimainkan dengan variasi pitch acak yang tidak berulang berturut-turut di sekitar pitch dasar tiap tipe dokter (`TIPE_1` sampai `TIPE_3`) dan jenis musuh (`BAKTERI`, `VIRUS`, `IMPOSTOR`).
+=======
+Kedua musik **fade-in** selama 2 detik (`SoundPlayer.FADE_IN_MS`) dan berganti dengan fade-out 0,5 detik. Volume tiap suara diatur di `SoundPlayer` (`MUSIC_GAIN_DB` dan tabel `SPECS`).
+>>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 
 | Dokter | Sprite | Biaya | Damage | HP |
 |---|---|---|---|---|
