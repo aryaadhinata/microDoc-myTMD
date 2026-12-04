@@ -7,13 +7,9 @@ import model.Entity;
 import model.GameState;
 import model.GameWorld;
 import model.Impact;
-<<<<<<< HEAD
 import model.InfoCard;
-=======
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 import model.SoundCue;
 import model.Virus;
-import model.VirusType;
 import model.WaveManager;
 import view.GameView;
 
@@ -33,13 +29,9 @@ public class GamePresenter implements Runnable {
     /** Wave yang bannernya sudah ditampilkan. */
     private int shownWave = 1;
     /** Suara yang dipicu dalam satu langkah; dikirim ke View setelah lock dilepas. */
-<<<<<<< HEAD
     private final List<PendingSound> pendingSounds = new ArrayList<>();
     /** Penghitung frame untuk slow-mo upgrade pertama. */
     private int slowTick;
-=======
-    private final List<SoundCue> pendingSounds = new ArrayList<>();
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     private volatile boolean running;
 
     private record PendingSound(SoundCue cue, float pitch) { }
@@ -245,7 +237,6 @@ public class GamePresenter implements Runnable {
             if (world.getState() != GameState.MENU) {
                 return;
             }
-<<<<<<< HEAD
             beginNewGame();
             emit(SoundCue.GAME_MUSIC);
         }
@@ -260,14 +251,6 @@ public class GamePresenter implements Runnable {
                 return;
             }
             beginNewGame();
-=======
-            world.restart();
-            selectedType = null;
-            waveManager.startStage(world.getCurrentStage());
-            shownWave = 1;
-            refreshHud();
-            emit(SoundCue.GAME_MUSIC);
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
         }
         flushSounds();
         view.render();
@@ -339,40 +322,22 @@ public class GamePresenter implements Runnable {
 
     // ---------------- Suara ----------------
 
-<<<<<<< HEAD
     private void emit(SoundCue cue) {
         emit(cue, 0f);
     }
 
-    /** Mencatat suara untuk diputar; dipanggil dengan lock world dipegang. Satu jenis sekali per langkah. */
+    /** Mencatat satu suara untuk diputar; dipanggil dengan lock world dipegang. */
     private void emit(SoundCue cue, float pitch) {
-        for (PendingSound pending : pendingSounds) {
-            if (pending.cue() == cue) {
-                return;
-            }
-        }
         pendingSounds.add(new PendingSound(cue, pitch));
-=======
-    /** Mencatat suara untuk diputar; dipanggil dengan lock world dipegang. Satu jenis sekali per langkah. */
-    private void emit(SoundCue cue) {
-        if (!pendingSounds.contains(cue)) {
-            pendingSounds.add(cue);
-        }
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     }
 
     /** Mengirim suara tercatat ke View di luar lock world agar game loop dan EDT tidak tertahan. */
     private void flushSounds() {
-<<<<<<< HEAD
         List<PendingSound> toPlay;
-=======
-        List<SoundCue> toPlay;
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
         synchronized (world) {
             toPlay = new ArrayList<>(pendingSounds);
             pendingSounds.clear();
         }
-<<<<<<< HEAD
         for (PendingSound sound : toPlay) {
             if (sound.pitch() > 0f) {
                 view.playSound(sound.cue(), sound.pitch());
@@ -382,29 +347,6 @@ public class GamePresenter implements Runnable {
         }
     }
 
-    private static float attackPitch(DoctorType type) {
-        return switch (type) {
-            case TIPE_1 -> 1.12f;
-            case TIPE_2 -> 0.98f;
-            case TIPE_3 -> 0.86f;
-        };
-    }
-
-    private static float impactPitch(VirusType type) {
-        return switch (type) {
-            case BAKTERI -> 1.12f;
-            case VIRUS -> 1.00f;
-            case IMPOSTOR -> 0.86f;
-        };
-    }
-
-=======
-        for (SoundCue cue : toPlay) {
-            view.playSound(cue);
-        }
-    }
-
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     // ---------------- Langkah per frame ----------------
 
     private void spawnEnemies() {
@@ -432,11 +374,7 @@ public class GamePresenter implements Runnable {
             Entity hit = doctor.update(world.getRandom());
             if (hit != null) {
                 world.getEffects().add(new Effect(hit.getCenterX(), hit.getCenterY()));
-<<<<<<< HEAD
-                emit(SoundCue.ATTACK, attackPitch(doctor.getType()));
-=======
-                emit(SoundCue.ATTACK);
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
+                emit(SoundCue.ATTACK, doctor.getType().getAttackPitch());
             }
         }
     }
@@ -452,11 +390,7 @@ public class GamePresenter implements Runnable {
                     distracted, world.getRandom());
             if (virus.isReadyToDropImpact() && world.dropImpact(virus)) {
                 virus.resetImpactTimer();
-<<<<<<< HEAD
-                emit(SoundCue.MARK, impactPitch(virus.getType()));
-=======
-                emit(SoundCue.MARK);
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
+                emit(SoundCue.MARK, virus.getType().getImpactPitch());
             }
         }
     }

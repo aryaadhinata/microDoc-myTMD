@@ -16,13 +16,13 @@ package model;
 public enum VirusType {
     BAKTERI("Bakteri", "Kecil tapi banyak (quantity over quality)",
             "Condong membuat impact daripada menyerang dokter",
-            45, 0.60, 4, 20, 200, 0.5, false),
+            45, 0.60, 4, 20, 200, 0.5, false, 1.12f),
     VIRUS("Virus", "Katanya sih mematikan",
             "Seimbang: menyerang dokter dan membuat impact",
-            25, 0.95, 9, 25, 300, 1.0, false),
+            25, 0.95, 9, 25, 300, 1.0, false, 1.00f),
     IMPOSTOR("Impostor", "Sel Imunmu yang membelot",
             "Condong memberi damage daripada membuat impact",
-            140, 0.35, 3, 45, 480, 2.0, true);
+            140, 0.35, 3, 45, 480, 2.0, true, 0.86f);
 
     private final String displayName;
     private final String description;
@@ -34,10 +34,11 @@ public enum VirusType {
     private final int impactInterval;
     private final double chaseFactor;
     private final boolean relentless;
+    private final float impactPitch;
 
     VirusType(String displayName, String description, String habit, int baseHp,
               double speed, int damage, int achievementReward, int impactInterval,
-              double chaseFactor, boolean relentless) {
+              double chaseFactor, boolean relentless, float impactPitch) {
         this.displayName = displayName;
         this.description = description;
         this.habit = habit;
@@ -48,6 +49,7 @@ public enum VirusType {
         this.impactInterval = impactInterval;
         this.chaseFactor = chaseFactor;
         this.relentless = relentless;
+        this.impactPitch = impactPitch;
     }
 
     public String getDisplayName() {
@@ -91,5 +93,10 @@ public enum VirusType {
     /** True bila tetap memburu dokter walau ada dokter lain yang sibuk bertarung. */
     public boolean isRelentless() {
         return relentless;
+    }
+
+    /** Pitch dasar suara impact tipe ini. Variasi tetap dipilih oleh {@code SoundPlayer}. */
+    public float getImpactPitch() {
+        return impactPitch;
     }
 }

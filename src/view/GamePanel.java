@@ -8,10 +8,7 @@ import model.Effect;
 import model.Entity;
 import model.GameState;
 import model.GameWorld;
-<<<<<<< HEAD
 import model.InfoCard;
-=======
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 import model.SoundCue;
 import model.Impact;
 import model.Virus;
@@ -160,14 +157,11 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     @Override
-<<<<<<< HEAD
     public void playSound(SoundCue cue, float pitch) {
         sound.play(cue, pitch);
     }
 
     @Override
-=======
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
     public void showGameOver() {
         overlay = Overlay.GAME_OVER;
     }

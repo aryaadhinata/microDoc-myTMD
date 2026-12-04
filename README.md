@@ -75,6 +75,8 @@ Stage 2 dimulai dari keadaan **Stage 1 wave 3/3 dikali 1,5**, lalu pengali wave 
 ## Suara
 Presenter memicu `SoundCue`, View (`SoundPlayer`) yang memutarnya:
 
+Setiap serangan dokter dan impact musuh diputar sebagai suara terpisah. Pitch dipilih secara acak di sekitar karakter tipe pelaku, sehingga serangan dan impact tidak terdengar persis sama meskipun berasal dari tipe yang sama.
+
 | Cue | Berkas | Kapan |
 |---|---|---|
 | `MENU_MUSIC` | `backsound.wav` | hanya di layar utama |

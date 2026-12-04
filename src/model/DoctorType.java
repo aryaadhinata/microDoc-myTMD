@@ -7,9 +7,9 @@ package model;
  * dalam frame (60 frame = 1 detik).
  */
 public enum DoctorType {
-    TIPE_1("Dokter Tipe 1", 25, 36, 160, 3.0, 50),
-    TIPE_2("Dokter Tipe 2", 45, 36, 240, 3.3, 75),
-    TIPE_3("Dokter Tipe 3", 80, 36, 340, 3.6, 125);
+    TIPE_1("Dokter Tipe 1", 25, 36, 160, 3.0, 50, 1.12f),
+    TIPE_2("Dokter Tipe 2", 45, 36, 240, 3.3, 75, 0.98f),
+    TIPE_3("Dokter Tipe 3", 80, 36, 340, 3.6, 125, 0.86f);
 
     private final String displayName;
     private final int damage;
@@ -17,15 +17,17 @@ public enum DoctorType {
     private final int maxHp;
     private final double speed;
     private final int cost;
+    private final float attackPitch;
 
     DoctorType(String displayName, int damage, int cooldownFrames, int maxHp,
-               double speed, int cost) {
+               double speed, int cost, float attackPitch) {
         this.displayName = displayName;
         this.damage = damage;
         this.cooldownFrames = cooldownFrames;
         this.maxHp = maxHp;
         this.speed = speed;
         this.cost = cost;
+        this.attackPitch = attackPitch;
     }
 
     /** Tingkat berikutnya, atau null bila sudah tertinggi. */
@@ -67,5 +69,10 @@ public enum DoctorType {
     /** Biaya spawn (tipe 1) atau biaya upgrade menuju tipe ini (tipe 2 dan 3). */
     public int getCost() {
         return cost;
+    }
+
+    /** Pitch dasar suara serangan tipe ini. Variasi tetap dipilih oleh {@code SoundPlayer}. */
+    public float getAttackPitch() {
+        return attackPitch;
     }
 }

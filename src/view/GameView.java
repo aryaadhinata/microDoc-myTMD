@@ -12,7 +12,6 @@ public interface GameView {
 
     void showGameOver();
 
-<<<<<<< HEAD
     /** Semua stage selesai. */
     void showGameComplete();
 
@@ -22,7 +21,4 @@ public interface GameView {
     default void playSound(SoundCue cue, float pitch) {
         playSound(cue);
     }
-=======
-    void playSound(SoundCue cue);
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 }

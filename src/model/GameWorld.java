@@ -366,10 +366,6 @@ public class GameWorld {
         achievementScore += points;
     }
 
-    public void resetAchievement() {
-        achievementScore = 0;
-    }
-
     public List<Doctor> getDoctors() {
         return doctors;
     }
