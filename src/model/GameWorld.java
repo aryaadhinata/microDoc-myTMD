@@ -33,6 +33,10 @@ public class GameWorld {
     private final List<Effect> effects = new ArrayList<>();
     private final Random random;
     private int achievementScore;
+    /** Musuh yang dilumpuhkan dan titik api (impact) yang dipadamkan; disimpan ke tabel tachievement. */
+    private int destroyerCount;
+    private int fireCount;
+    private String playerName = "";
     private int currentStage = 1;
     private GameState state = GameState.MENU;
     private final HomeScene homeScene = new HomeScene();
@@ -78,6 +82,8 @@ public class GameWorld {
     public void restart() {
         currentStage = 1;
         achievementScore = 0;
+        destroyerCount = 0;
+        fireCount = 0;
         clearArena();
         setupInitialDoctors();
     }
@@ -364,6 +370,31 @@ public class GameWorld {
 
     public void addAchievement(int points) {
         achievementScore += points;
+    }
+
+    public void addDestroyer() {
+        destroyerCount++;
+    }
+
+    public void addFire(int count) {
+        fireCount += count;
+    }
+
+    public int getDestroyerCount() {
+        return destroyerCount;
+    }
+
+    public int getFireCount() {
+        return fireCount;
+    }
+
+    /** Username pemain permainan ini (tetap setelah restart). */
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public void setPlayerName(String name) {
+        this.playerName = name;
     }
 
     public List<Doctor> getDoctors() {

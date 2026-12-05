@@ -1,5 +1,6 @@
 package view;
 
+import model.AchievementRecord;
 import model.HomeScene;
 
 import java.awt.Color;
@@ -9,11 +10,13 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.List;
 
 /**
- * Layar utama: latar rontgen, menu vertikal (Mulai, Bantuan, Kredit, Keluar),
- * dan animasi platformer dokter mengejar musuh di bagian bawah layar.
- * Hanya menggambar dan membaca klik; tanpa logika game.
+ * Layar utama: latar rontgen, kolom username dan tabel achievement (tachievement)
+ * di kiri, menu vertikal (Mulai, Bantuan, Kredit, Keluar) di kanan, dan animasi
+ * platformer dokter mengejar musuh di bagian bawah layar.
+ * Hanya menggambar dan membaca masukan; tanpa logika game.
  */
 public class HomeScreen {
     public enum Action { NONE, START, QUIT }
@@ -24,7 +27,11 @@ public class HomeScreen {
     private static final int BUTTON_WIDTH = 300;
     private static final int BUTTON_HEIGHT = 48;
     private static final int BUTTON_GAP = 12;
-    private static final int BUTTON_TOP = 215;
+    private static final int BUTTON_TOP = 196;
+    private static final int LEFT_X = 48;
+    private static final int PANEL_WIDTH = 560;
+    private static final int FIELD_Y = 192;
+    private static final int TABLE_Y = 250;
     private static final int SPRITE = ShadowPainter.SPRITE;
     private static final Color RED = new Color(235, 70, 70);
     private static final Color SPLASH_COLOR = new Color(255, 240, 60);
@@ -39,6 +46,11 @@ public class HomeScreen {
     private final Font titleFont;
     private final Font splashFont;
     private final Font buttonFont;
+    private final Font labelFont;
+    private final Font noticeFont;
+    private final UsernameField username;
+    private final AchievementTable table;
+    private volatile String notice = "";
     private Screen screen = Screen.MAIN;
 
     public HomeScreen(AssetLoader assets, int width, int height) {
@@ -51,6 +63,61 @@ public class HomeScreen {
         this.titleFont = assets.font(80);
         this.splashFont = assets.font(26);
         this.buttonFont = assets.font(20);
+        this.labelFont = assets.font(14);
+        this.noticeFont = assets.font(12);
+        this.username = new UsernameField(
+                new Rectangle(LEFT_X + 130, FIELD_Y, PANEL_WIDTH - 130, 40), assets.font(16));
+        this.table = new AchievementTable(
+                new Rectangle(LEFT_X, TABLE_Y, PANEL_WIDTH, 30 * (1 + AchievementTable.VISIBLE_ROWS)),
+                assets.font(12));
+    }
+
+    // ---------------- Username dan tabel achievement ----------------
+
+    public String getUsername() {
+        return username.getText();
+    }
+
+    /** True bila ketikan keyboard harus masuk ke kolom username (menu utama, kolom berfokus). */
+    public boolean isTyping() {
+        return screen == Screen.MAIN && username.isActive();
+    }
+
+    public void type(char c) {
+        if (notice.startsWith("Isi username")) {
+            notice = "";
+        }
+        username.type(c);
+    }
+
+    public void backspace() {
+        username.backspace();
+    }
+
+    /** Melepas fokus kolom username (mis. saat permainan dimulai). */
+    public void blur() {
+        username.setActive(false);
+    }
+
+    /** Memberi fokus ke kolom username (mis. setelah Mulai ditolak karena username kosong). */
+    public void focusUsername() {
+        username.setActive(true);
+    }
+
+    /** Boleh dipanggil dari thread mana pun. */
+    public void setAchievements(List<AchievementRecord> rows) {
+        table.setRows(rows);
+    }
+
+    public void setNotice(String message) {
+        notice = message == null ? "" : message;
+    }
+
+    /** Roda mouse di atas tabel menggulir isinya. */
+    public void wheel(Point p, int notches) {
+        if (screen == Screen.MAIN) {
+            table.wheel(p, notches);
+        }
     }
 
     /** Kembali ke menu utama dari Bantuan atau Kredit. */
@@ -62,6 +129,10 @@ public class HomeScreen {
     public boolean back() {
         if (screen != Screen.MAIN) {
             screen = Screen.MAIN;
+            return true;
+        }
+        if (username.isActive()) {
+            username.setActive(false);
             return true;
         }
         return false;
@@ -80,6 +151,12 @@ public class HomeScreen {
                 }
             }
             case MAIN -> {
+                username.click(p);
+                String picked = table.click(p);
+                if (picked != null) {
+                    username.setText(picked);
+                    username.setActive(true);
+                }
                 if (button(0).contains(p)) {
                     return Action.START;
                 } else if (button(1).contains(p)) {
@@ -113,6 +190,26 @@ public class HomeScreen {
 
         for (int i = 0; i < LABELS.length; i++) {
             Ui.drawButton(g, buttonFont, button(i), LABELS[i], hover);
+        }
+
+        Rectangle panel = new Rectangle(LEFT_X - 16, FIELD_Y - 18, PANEL_WIDTH + 32, 368);
+        Ui.drawBox(g, panel, new Color(14, 18, 30, 205));
+        g.setFont(labelFont);
+        g.setColor(Ui.GOLD);
+        g.drawString("Username", LEFT_X, FIELD_Y + 26);
+        username.draw(g);
+        table.draw(g, hover);
+        String message = notice;
+        if (!message.isEmpty()) {
+            g.setFont(noticeFont);
+            g.setColor(new Color(255, 120, 110));
+            Ui.drawWrapped(g, "", message, LEFT_X, TABLE_Y + 30 * (1 + AchievementTable.VISIBLE_ROWS) + 24,
+                    PANEL_WIDTH);
+        } else {
+            g.setFont(noticeFont);
+            g.setColor(Color.LIGHT_GRAY);
+            g.drawString("Klik baris untuk memakai username itu", LEFT_X,
+                    TABLE_Y + 30 * (1 + AchievementTable.VISIBLE_ROWS) + 24);
         }
     }
 
@@ -154,7 +251,7 @@ public class HomeScreen {
     }
 
     private Rectangle button(int index) {
-        return new Rectangle((width - BUTTON_WIDTH) / 2,
+        return new Rectangle(width - LEFT_X - BUTTON_WIDTH,
                 BUTTON_TOP + index * (BUTTON_HEIGHT + BUTTON_GAP), BUTTON_WIDTH, BUTTON_HEIGHT);
     }
 

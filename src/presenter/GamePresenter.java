@@ -1,5 +1,7 @@
 package presenter;
 
+import model.AchievementRepository;
+import model.AchievementStoreException;
 import model.Doctor;
 import model.DoctorType;
 import model.Effect;
@@ -9,12 +11,15 @@ import model.GameWorld;
 import model.Impact;
 import model.InfoCard;
 import model.SoundCue;
+import model.Username;
 import model.Virus;
 import model.WaveManager;
 import view.GameView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /** Game loop 60 FPS, tabrakan, serta orkestrasi model dan view. */
 public class GamePresenter implements Runnable {
@@ -33,13 +38,35 @@ public class GamePresenter implements Runnable {
     /** Penghitung frame untuk slow-mo upgrade pertama. */
     private int slowTick;
     private volatile boolean running;
+    private final AchievementRepository repository;
+    /** Pekerjaan basis data berjalan di sini agar game loop dan tampilan tidak tertahan. */
+    private final Executor io;
+    /** Hasil permainan berjalan sudah disimpan (atau tidak ada permainan berjalan). */
+    private boolean resultSaved = true;
 
     private record PendingSound(SoundCue cue, float pitch) { }
 
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view) {
+        this(world, waveManager, view, AchievementRepository.UNAVAILABLE);
+    }
+
+    public GamePresenter(GameWorld world, WaveManager waveManager, GameView view,
+                         AchievementRepository repository) {
+        this(world, waveManager, view, repository, Executors.newSingleThreadExecutor(task -> {
+            Thread thread = new Thread(task, "achievement-io");
+            thread.setDaemon(true);
+            return thread;
+        }));
+    }
+
+    /** @param io pelaksana pekerjaan basis data; tes memakai pelaksana langsung */
+    public GamePresenter(GameWorld world, WaveManager waveManager, GameView view,
+                         AchievementRepository repository, Executor io) {
         this.world = world;
         this.waveManager = waveManager;
         this.view = view;
+        this.repository = repository;
+        this.io = io;
     }
 
     public void start() {
@@ -48,6 +75,7 @@ public class GamePresenter implements Runnable {
         }
         running = true;
         view.playSound(SoundCue.MENU_MUSIC);
+        io.execute(this::loadAchievements);
         Thread thread = new Thread(this, "game-loop");
         thread.setDaemon(true);
         thread.start();
@@ -231,17 +259,34 @@ public class GamePresenter implements Runnable {
         view.render();
     }
 
-    /** Tombol Mulai di layar utama: permainan baru dari Stage 1 dimulai dengan animasi pembuka. */
-    public void onStartRequested() {
+    /**
+     * Tombol Play di layar utama: username disimpan ke tabel tachievement (bila belum ada)
+     * dan permainan baru dari Stage 1 dimulai dengan animasi pembuka. Tanpa username
+     * permainan tidak dimulai.
+     *
+     * @return true bila permainan dimulai
+     */
+    public boolean onStartRequested(String username) {
+        String name = Username.normalize(username);
         synchronized (world) {
             if (world.getState() != GameState.MENU) {
-                return;
+                return false;
             }
-            beginNewGame();
-            emit(SoundCue.GAME_MUSIC);
+            if (!name.isEmpty()) {
+                world.setPlayerName(name);
+                beginNewGame();
+                emit(SoundCue.GAME_MUSIC);
+            }
+        }
+        if (name.isEmpty()) {
+            view.showNotice("Isi username dulu, lalu klik Mulai");
+            view.render();
+            return false;
         }
         flushSounds();
         view.render();
+        io.execute(() -> registerPlayer(name));
+        return true;
     }
 
     /** Tombol Ulangi di layar selesai: permainan baru dari Stage 1 (musik game terus berjalan). */
@@ -257,6 +302,7 @@ public class GamePresenter implements Runnable {
     }
 
     private void beginNewGame() {
+        resultSaved = false;
         world.restart();
         selectedType = null;
         waveManager.startStage(world.getCurrentStage());
@@ -272,6 +318,7 @@ public class GamePresenter implements Runnable {
                     && world.getState() != GameState.GAME_COMPLETE) {
                 return;
             }
+            saveResult(); // permainan yang dihentikan juga tersimpan
             selectedType = null;
             world.selectDoctor(null);
             world.returnToMenu();
@@ -317,6 +364,49 @@ public class GamePresenter implements Runnable {
             } else {
                 beginNewGame();
             }
+        }
+    }
+
+    // ---------------- Basis data (tachievement) ----------------
+
+    /** Mengirim hasil permainan sekali: destroyer, fire, dan sisa Achievement. Dipanggil dengan lock world. */
+    private void saveResult() {
+        if (resultSaved || world.getPlayerName().isEmpty()) {
+            return;
+        }
+        resultSaved = true;
+        String name = world.getPlayerName();
+        int destroyer = world.getDestroyerCount();
+        int fire = world.getFireCount();
+        int achievement = world.getAchievementScore();
+        io.execute(() -> {
+            try {
+                repository.addResult(name, destroyer, fire, achievement);
+            } catch (AchievementStoreException e) {
+                view.showNotice("Skor gagal disimpan. " + e.getMessage());
+                return;
+            }
+            loadAchievements();
+        });
+    }
+
+    private void registerPlayer(String name) {
+        try {
+            repository.register(name);
+        } catch (AchievementStoreException e) {
+            view.showNotice("Skor tidak akan tersimpan. " + e.getMessage());
+            return;
+        }
+        loadAchievements();
+    }
+
+    /** Memuat seluruh isi tabel untuk layar utama. Berjalan di pelaksana basis data. */
+    private void loadAchievements() {
+        try {
+            view.showAchievements(repository.findAll());
+            view.showNotice("");
+        } catch (AchievementStoreException e) {
+            view.showNotice("Basis data tidak terhubung. " + e.getMessage());
         }
     }
 
@@ -413,10 +503,16 @@ public class GamePresenter implements Runnable {
             Virus virus = world.getViruses().get(i);
             if (virus.isDead()) {
                 world.addAchievement(virus.getAchievementReward());
+                world.addDestroyer();
                 world.getViruses().remove(i);
             }
         }
-        world.getImpacts().removeIf(Impact::isDead);
+        for (int i = world.getImpacts().size() - 1; i >= 0; i--) {
+            if (world.getImpacts().get(i).isDead()) {
+                world.addFire(1);
+                world.getImpacts().remove(i);
+            }
+        }
         world.getDoctors().removeIf(Doctor::isDead);
         world.validateSelection();
     }
@@ -444,10 +540,12 @@ public class GamePresenter implements Runnable {
                 && world.getAchievementScore() < DoctorType.TIPE_1.getCost();
         if (world.isImpactLimitReached() || noDoctorLeft) {
             world.setState(GameState.GAME_OVER);
+            saveResult();
             view.showGameOver();
         } else if (waveManager.isStageComplete()) {
             if (world.getCurrentStage() >= GameWorld.MAX_STAGE) {
                 world.setState(GameState.GAME_COMPLETE);
+                saveResult();
                 view.showGameComplete();
             } else {
                 world.setState(GameState.STAGE_CLEAR);

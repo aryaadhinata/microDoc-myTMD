@@ -8,16 +8,19 @@ import java.awt.Rectangle;
 
 /** Menu jeda dan layar bantuan. Hanya menggambar dan membaca klik; tanpa logika game. */
 public class PauseMenu {
-    public enum Action { NONE, RESUME, TOGGLE_MUSIC, MAIN_MENU, QUIT }
+    public enum Action { NONE, RESUME, TOGGLE_MUSIC, VOLUME_DOWN, VOLUME_UP, MAIN_MENU, QUIT }
 
     private enum Screen { MENU, HELP }
 
     private static final int BUTTON_WIDTH = 340;
-    private static final int BUTTON_HEIGHT = 52;
-    private static final int BUTTON_GAP = 14;
-    private static final int BUTTON_COUNT = 5;
+    private static final int BUTTON_HEIGHT = 44;
+    private static final int BUTTON_GAP = 10;
+    /** Baris: Lanjutkan, Bantuan, Musik, Volume, Menu Utama, Keluar. */
+    private static final int BUTTON_COUNT = 6;
+    private static final int VOLUME_ROW = 3;
+    private static final int VOLUME_BUTTON = 56;
     private static final int BOX_TOP = 100;
-    private static final int BUTTONS_TOP = 215;
+    private static final int BUTTONS_TOP = 200;
 
     private final int width;
     private final int height;
@@ -63,38 +66,62 @@ public class PauseMenu {
             screen = Screen.HELP;
         } else if (button(2).contains(p)) {
             return Action.TOGGLE_MUSIC;
-        } else if (button(3).contains(p)) {
-            return Action.MAIN_MENU;
+        } else if (volumeDown().contains(p)) {
+            return Action.VOLUME_DOWN;
+        } else if (volumeUp().contains(p)) {
+            return Action.VOLUME_UP;
         } else if (button(4).contains(p)) {
+            return Action.MAIN_MENU;
+        } else if (button(5).contains(p)) {
             return Action.QUIT;
         }
         return Action.NONE;
     }
 
-    public void draw(Graphics2D g, Point hover, boolean musicOn) {
+    public void draw(Graphics2D g, Point hover, boolean musicOn, double volume) {
         g.setColor(new Color(0, 0, 0, 190));
         g.fillRect(0, 0, width, height);
         if (screen == Screen.HELP) {
             help.draw(g, hover);
         } else {
-            drawMenu(g, hover, musicOn);
+            drawMenu(g, hover, musicOn, volume);
         }
     }
 
-    private void drawMenu(Graphics2D g, Point hover, boolean musicOn) {
+    private void drawMenu(Graphics2D g, Point hover, boolean musicOn, double volume) {
         Rectangle box = new Rectangle(width / 2 - 250, BOX_TOP, 500, 480);
         Ui.drawBox(g, box);
         g.setFont(titleFont);
         g.setColor(Ui.GOLD);
         Ui.drawCentered(g, width, "JEDA", box.y + 80);
         String[] labels = {"Lanjutkan", "Bantuan", "Musik: " + (musicOn ? "Nyala" : "Mati"),
-                "Menu Utama", "Keluar"};
+                null, "Menu Utama", "Keluar"};
         for (int i = 0; i < BUTTON_COUNT; i++) {
-            Ui.drawButton(g, buttonFont, button(i), labels[i], hover);
+            if (i != VOLUME_ROW) {
+                Ui.drawButton(g, buttonFont, button(i), labels[i], hover);
+            }
         }
+        // Baris volume: [-]  Volume 80%  [+]
+        Ui.drawButton(g, buttonFont, volumeDown(), "-", hover);
+        Ui.drawButton(g, buttonFont, volumeUp(), "+", hover);
+        Rectangle row = button(VOLUME_ROW);
+        g.setFont(buttonFont);
+        g.setColor(Color.WHITE);
+        Ui.drawCentered(g, width, "Volume " + Math.round(volume * 100) + "%",
+                row.y + row.height / 2 + 7);
         g.setFont(hintFont);
         g.setColor(Color.LIGHT_GRAY);
         Ui.drawCentered(g, width, "Esc untuk melanjutkan", box.y + box.height - 18);
+    }
+
+    private Rectangle volumeDown() {
+        Rectangle row = button(VOLUME_ROW);
+        return new Rectangle(row.x, row.y, VOLUME_BUTTON, row.height);
+    }
+
+    private Rectangle volumeUp() {
+        Rectangle row = button(VOLUME_ROW);
+        return new Rectangle(row.x + row.width - VOLUME_BUTTON, row.y, VOLUME_BUTTON, row.height);
     }
 
     private Rectangle button(int index) {

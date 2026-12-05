@@ -1,6 +1,9 @@
 package view;
 
+import model.AchievementRecord;
 import model.SoundCue;
+
+import java.util.List;
 
 /** Kontrak komunikasi dari Presenter ke View. Dipanggil dari thread game loop. */
 public interface GameView {
@@ -14,6 +17,12 @@ public interface GameView {
 
     /** Semua stage selesai. */
     void showGameComplete();
+
+    /** Isi tabel tachievement untuk layar utama. Boleh dipanggil dari thread mana pun. */
+    default void showAchievements(List<AchievementRecord> rows) { }
+
+    /** Pesan singkat di layar utama (kesalahan basis data, username kosong); teks kosong menghapusnya. */
+    default void showNotice(String message) { }
 
     void playSound(SoundCue cue);
 

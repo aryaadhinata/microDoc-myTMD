@@ -98,6 +98,8 @@ public class SoundPlayer {
     private final Random random;
     private SoundCue music;
     private boolean musicOn = true;
+    /** Volume utama 0.0 (senyap) sampai 1.0 (penuh), berlaku untuk musik dan efek. */
+    private double volume = 1.0;
     private long lastTickMs = -1;
 
     public SoundPlayer() {
@@ -176,6 +178,24 @@ public class SoundPlayer {
         return musicOn;
     }
 
+    public synchronized double getVolume() {
+        return volume;
+    }
+
+    /** Menaikkan (positif) atau menurunkan (negatif) volume utama sebanyak {@code steps} x 10%. */
+    public synchronized void changeVolume(int steps) {
+        volume = Math.max(0, Math.min(10, Math.round(volume * 10) + steps)) / 10.0;
+        for (Map.Entry<SoundCue, Fade> entry : fades.entrySet()) {
+            if (entry.getValue().playing) {
+                applyLevel(entry.getKey(), entry.getValue().level);
+            }
+        }
+    }
+
+    private float volumeDb() {
+        return volume <= 0.001 ? SILENT_DB : (float) (20 * Math.log10(volume));
+    }
+
     /**
      * Memajukan fade sampai waktu {@code nowMs}. Dipanggil berkala oleh thread
      * latar; langkah waktu dibatasi agar jeda panjang tidak melompatkan volume.
@@ -219,7 +239,8 @@ public class SoundPlayer {
 
     private void applyLevel(SoundCue cue, double level) {
         float db = level <= 0.001 ? SILENT_DB : (float) (20 * Math.log10(level));
-        voices.get(cue).forEach(pv -> pv.voice().setGainDb(SPECS.get(cue).gainDb() + db));
+        float master = volumeDb();
+        voices.get(cue).forEach(pv -> pv.voice().setGainDb(SPECS.get(cue).gainDb() + db + master));
     }
 
     private void playEffect(SoundCue cue, float preferredPitch) {
@@ -227,9 +248,14 @@ public class SoundPlayer {
         if (list.isEmpty()) {
             return;
         }
+        if (volume <= 0.001) {
+            return;
+        }
         int chosen = pickEffectVoice(cue, list, preferredPitch);
         lastVoiceIndex.put(cue, chosen);
-        list.get(chosen).voice().start(false);
+        Voice voice = list.get(chosen).voice();
+        voice.setGainDb(SPECS.get(cue).gainDb() + volumeDb());
+        voice.start(false);
     }
 
     private int pickEffectVoice(SoundCue cue, List<PitchedVoice> list, float preferredPitch) {

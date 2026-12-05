@@ -14,24 +14,20 @@ class InfoScreen {
     /** Tiap bagian: judul diikuti butir-butir isi. */
     static final String[][] HELP = {
             {"CARA BERMAIN",
-                    "Dokter berkeliling sendiri. Klik musuh atau impact: dokter bebas terdekat "
-                            + "datang dan menyerang satu kali.",
-                    "Impact adalah jejak musuh. Hilang setelah 3 serangan. Jika impact di peta "
-                            + "mencapai 15, game over.",
-                    "Saat dokter sibuk melawan satu musuh, musuh lain fokus membuat impact."},
-            {"MELETAKKAN DOKTER",
-                    "Hanya Dokter Tipe 1 yang bisa dibuat. Tekan 1 atau Enter (atau klik kartu), "
-                            + "lalu klik tempat kosong, atau tekan Enter lagi di posisi kursor.",
-                    "Hijau: bisa diletakkan. Merah: poin kurang atau tempat terpakai. "
-                            + "Batal: klik kanan."},
-            {"UPGRADE DOKTER",
-                    "Klik dokter untuk memilihnya, lalu tekan Space untuk naik satu tingkat "
-                            + "(atau 2 / 3, atau klik kartunya).",
-                    "Harus berurutan: Tipe 1 ke 2, baru 2 ke 3. Tidak bisa langsung ke Tipe 3."},
+                    "Klik musuh atau impact: dokter bebas terdekat datang dan menyerang.",
+                    "Impact hilang setelah 3 serangan. Impact di peta mencapai 15: game over.",
+                    "Saat dokter sibuk, musuh lain fokus membuat impact."},
+            {"DOKTER",
+                    "Hanya Tipe 1 yang bisa dibuat: tekan 1 atau Enter, lalu klik tempat "
+                            + "kosong (atau Enter lagi di posisi kursor). Batal: klik kanan.",
+                    "Upgrade: klik dokter, lalu tekan Space (atau 2 / 3). Harus berurutan, "
+                            + "Tipe 1 ke 2 lalu 2 ke 3."},
+            {"SKOR TERSIMPAN",
+                    "Isi username di layar utama lalu klik Mulai. Tiap permainan menambah "
+                            + "Destroyer, Fire, dan sisa Achievement ke tabel."},
             {"LAINNYA",
-                    "Poin Achievement didapat dari mengalahkan musuh. Dokter dibawa ke stage "
-                            + "berikutnya.",
-                    "Tombol hamburger atau Esc: jeda     M: musik nyala/mati"}
+                    "Hamburger atau Esc: jeda, volume, menu utama.",
+                    "M: musik nyala/mati (di layar utama tekan Esc dulu)."}
     };
 
     /** Isi layar Kredit. Ubah teks di sini untuk menambah atau mengganti nama. */
@@ -43,6 +39,8 @@ class InfoScreen {
                     "microDoc - myTMD (github.com/aryaadhinata/microdoc-mytmd)."},
             {"ASET",
                     "Sprite, latar stage, dan suara: aset proyek ini (folder aset dan src/assets)."},
+            {"DATABASE",
+                    "MySQL lewat JDBC (MySQL Connector/J, GPLv2 dengan FOSS License Exception)."},
             {"FONT",
                     "Press Start 2P oleh The Press Start 2P Project Authors, "
                             + "lisensi SIL Open Font License 1.1."}

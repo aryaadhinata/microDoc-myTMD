@@ -2,26 +2,42 @@
 
 Game 2D defense dengan Java Swing (JDK 21+) berarsitektur Model-View-Presenter.
 
+## Basis data (tabel `tachievement`)
+Skor pemain disimpan di MySQL/MariaDB (mis. XAMPP) lewat JDBC. Lapisan model: `AchievementRepository` (antarmuka), `MysqlAchievementRepository` (JDBC), `DbConfig`, `AchievementRecord`.
+1. Jalankan MySQL (XAMPP: Start pada modul MySQL).
+2. Unduh **mysql-connector-j** (berkas `.jar`) dan taruh di folder `lib/` proyek.
+3. Pengaturan bawaan: `jdbc:mysql://localhost:3306/db_microdoc`, user `root`, tanpa password. Bila berbeda, salin `db.properties.example` menjadi `db.properties` lalu ubah (berkas itu tidak ikut di-commit).
+4. Database `db_microdoc` dan tabel `tachievement` dibuat otomatis saat pertama dipakai. Skrip manual ada di `database/tachievement.sql`.
+
+| Kolom | Isi |
+|---|---|
+| `username` | nama pemain (kunci utama, maksimal 20 karakter di game) |
+| `destroyer` | jumlah musuh yang berhasil dilumpuhkan |
+| `fire` | jumlah titik api (impact) yang berhasil dipadamkan |
+| `achievement` | sisa Achievement di HUD saat permainan berakhir |
+
+Di setiap akhir permainan (game over, selesai, atau keluar ke menu lewat menu jeda) hasilnya **ditambahkan** ke baris pemain itu sehingga terus bertambah. Username yang sudah ada tidak dibuat ulang. Tanpa driver atau tanpa MySQL, game tetap bisa dimainkan; layar utama menampilkan pesan dan skor tidak tersimpan.
+
 ## Menjalankan di IntelliJ IDEA
 1. Buka folder proyek, pilih SDK 21 atau lebih baru.
 2. Klik kanan folder `src` > **Mark Directory as > Sources Root**.
-3. Jalankan `src/Main.java`.
+3. **File > Project Structure > Libraries > +** lalu pilih `lib/mysql-connector-j-*.jar`.
+4. Jalankan `src/Main.java` (folder kerja = folder proyek, agar `db.properties` terbaca).
 
 ## Menjalankan dari terminal (bash)
 ```bash
 javac -d out $(find src -name '*.java')
 cp -r src/assets out/
-java -cp out Main
+java -cp "out:lib/mysql-connector-j-X.Y.Z.jar" Main   # di Windows pakai ; bukan :
 ```
 
 ## Layar utama
 - Game dibuka di layar utama dengan menu vertikal: **Mulai**, **Bantuan**, **Kredit**, **Keluar**. `Esc` menutup Bantuan/Kredit.
 - Latarnya background Stage 1 (kulit) dan Stage 2 (tulang) yang ditumpuk dan dikaburkan seperti rontgen (`XrayBackground`).
 - Di bagian bawah ada animasi platformer pada satu garis tanpa lantai (`HomeScene`). Tiga dokter (satu tiap tipe) **berkerumun** di tengah, sedangkan tiga musuh (bakteri, virus, impostor) muncul **terpisah dari samping**. Dokter menghampiri musuh terdekat; begitu dekat, musuh **kabur** keluar layar lalu muncul lagi dari **ujung seberangnya**, dan seterusnya. Dokter tidak pernah keluar layar. Dua musuh yang berpapasan saling melompat agar tidak bertumpuk.
-<<<<<<< HEAD
 - Judul satu baris **micro-Doc**; tulisan kecil **myTMD** miring 30 derajat menimpa "Doc" dan berdenyut pelan (gaya splash menu Minecraft). Tombol `M` tetap menyalakan/mematikan musik, tetapi tidak ada teks petunjuknya di layar.
-=======
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
+- Di sisi kiri ada kolom **Username** dan tabel `tachievement` (Username, Achievement, Destroyer, Fire) yang bisa digulir dengan roda mouse atau tombol panah. Klik sebuah baris untuk memakai username itu. **Mulai** (atau `Enter` di kolom username) menyimpan username bila belum ada lalu memulai game; tanpa username game tidak dimulai.
+- Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m`). Tekan `Esc` atau klik di luar kolom untuk melepas fokus agar `M` kembali menyalakan/mematikan musik.
 - Teks Kredit ada di `InfoScreen.CREDITS`.
 
 ## Cara bermain
@@ -42,9 +58,9 @@ java -cp out Main
   - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh jauh lebih kuat (lihat Musuh).
 - Setelah Stage 2 selesai muncul kotak "Selamat kamu sudah menyelesaikan game ini" dengan tiga tombol: **Ulangi** (permainan baru dari Stage 1), **Menu Utama**, dan **Keluar**.
 - **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn.
-<<<<<<< HEAD
-- Tombol **hamburger** di kanan atas atau `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
-- Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati).
+- HUD kiri atas memuat **Achievement**, **Destroyer** (musuh dilumpuhkan), **Impact** (di peta, batas 15), dan **Fire** (impact dipadamkan).
+- Tombol **hamburger** di kanan atas atau `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, **Volume** (- / +), Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
+- Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati). Volume utama (musik dan efek) diatur 0-100% di menu jeda.
 
 ## Penjelasan pertama kali
 Penjelasan hanya muncul sekali selama aplikasi berjalan (`Tutorial`); Ulangi dan Menu Utama tidak mengulanginya. Kartu bisa ditutup dengan klik, `Enter`, `Space`, atau `Esc` (setelah 0,5 detik).
@@ -67,11 +83,6 @@ Stage 2 dimulai dari keadaan **Stage 1 wave 3/3 dikali 1,5**, lalu pengali wave 
 | Stage 1 wave 1 / 2 / 3 | x1,00 / 1,15 / 1,30 | x1,00 / 1,10 / 1,25 | x1,00 / 1,05 / 1,10 | x1,00 / 1,15 / 1,30 |
 | Stage 2 wave 1 / 2 / 3 | x1,95 / 2,24 / 2,54 | x1,88 / 2,06 / 2,34 | x1,65 / 1,73 / 1,82 | x1,95 / 2,24 / 2,54 |
 
-=======
-- `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, Musik, Menu Utama, Keluar). **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
-- Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati).
-
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 ## Suara
 Presenter memicu `SoundCue`, View (`SoundPlayer`) yang memutarnya:
 
@@ -84,11 +95,7 @@ Setiap serangan dokter dan impact musuh diputar sebagai suara terpisah. Pitch di
 | `ATTACK` | `attack_sound.wav` | dokter memberikan serangan |
 | `MARK` | `marking_sound.wav` | musuh meninggalkan impact |
 
-<<<<<<< HEAD
 Kedua musik **fade-in** selama 2 detik (`SoundPlayer.FADE_IN_MS`) dan berganti dengan fade-out 0,5 detik. Volume tiap suara diatur di `SoundPlayer` (`MUSIC_GAIN_DB` dan tabel `SPECS`). Efek `ATTACK` dan `MARK` dimainkan dengan variasi pitch acak yang tidak berulang berturut-turut di sekitar pitch dasar tiap tipe dokter (`TIPE_1` sampai `TIPE_3`) dan jenis musuh (`BAKTERI`, `VIRUS`, `IMPOSTOR`).
-=======
-Kedua musik **fade-in** selama 2 detik (`SoundPlayer.FADE_IN_MS`) dan berganti dengan fade-out 0,5 detik. Volume tiap suara diatur di `SoundPlayer` (`MUSIC_GAIN_DB` dan tabel `SPECS`).
->>>>>>> e8c9c3ccf7f1c4a30e21a69d369aab9e8c14554c
 
 | Dokter | Sprite | Biaya | Damage | HP |
 |---|---|---|---|---|

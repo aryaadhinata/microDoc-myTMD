@@ -5,3 +5,6 @@ out/
 # IntelliJ IDEA
 .idea/
 *.iml
+
+# Pengaturan koneksi lokal (berisi password)
+db.properties

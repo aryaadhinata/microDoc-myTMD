@@ -1,5 +1,6 @@
 package view;
 
+import model.AchievementRecord;
 import model.Arena;
 import model.Doctor;
 import model.Direction;
@@ -33,11 +34,14 @@ import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Stream;
 
 /** Menggambar game dan meneruskan input ke presenter. Tanpa logika permainan. */
@@ -53,8 +57,8 @@ public class GamePanel extends JPanel implements GameView {
 
     /** Tombol hamburger (jeda) di kanan HUD. */
     private static final Rectangle HAMBURGER = new Rectangle(VIEW_WIDTH - 68, 10, 52, 44);
-    /** Balok Achievement dan Impact di kiri atas. */
-    private static final Rectangle STATS_BOX = new Rectangle(8, 6, 300, 52);
+    /** Balok Achievement, Destroyer, Impact, dan Fire di kiri atas. */
+    private static final Rectangle STATS_BOX = new Rectangle(8, 6, 500, 52);
 
     private static final Color BAR_COLOR = new Color(32, 36, 52);
     private static final Color GOLD = new Color(255, 214, 80);
@@ -109,6 +113,7 @@ public class GamePanel extends JPanel implements GameView {
                         cancel();
                     }
                 } else if (e.getButton() == MouseEvent.BUTTON1) {
+                    requestFocusInWindow();
                     handleClick(toLogical(e.getPoint()));
                 }
             }
@@ -125,7 +130,45 @@ public class GamePanel extends JPanel implements GameView {
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
+        addMouseWheelListener(e -> {
+            if (isMenu()) {
+                homeScreen.wheel(toLogical(e.getPoint()), e.getWheelRotation());
+            }
+        });
+        setFocusable(true);
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyTyped(KeyEvent e) {
+                if (isMenu() && homeScreen.isTyping()) {
+                    char c = e.getKeyChar();
+                    if (c >= ' ' && c != 127) {
+                        homeScreen.type(c);
+                    }
+                    e.consume(); // jangan diteruskan ke pintasan (mis. M untuk musik)
+                }
+            }
+
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (!isMenu() || !homeScreen.isTyping()) {
+                    return;
+                }
+                switch (e.getKeyCode()) {
+                    case KeyEvent.VK_BACK_SPACE -> homeScreen.backspace();
+                    case KeyEvent.VK_ENTER -> startFromHome();
+                    case KeyEvent.VK_ESCAPE -> homeScreen.back();
+                    default -> { return; }
+                }
+                e.consume();
+            }
+        });
         bindKeys();
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        SwingUtilities.invokeLater(this::requestFocusInWindow);
     }
 
     public void setPresenter(GamePresenter presenter) {
@@ -164,6 +207,18 @@ public class GamePanel extends JPanel implements GameView {
     @Override
     public void showGameOver() {
         overlay = Overlay.GAME_OVER;
+    }
+
+    @Override
+    public void showAchievements(List<AchievementRecord> rows) {
+        homeScreen.setAchievements(rows);
+        repaint();
+    }
+
+    @Override
+    public void showNotice(String message) {
+        homeScreen.setNotice(message);
+        repaint();
     }
 
     @Override
@@ -364,23 +419,33 @@ public class GamePanel extends JPanel implements GameView {
 
     private void handleHomeClick(Point p) {
         switch (homeScreen.click(p)) {
-            case START -> {
-                selected = null;
-                overlay = Overlay.NONE;
-                presenter.onStartRequested();
-            }
+            case START -> startFromHome();
             case QUIT -> quit();
             case NONE -> { }
         }
     }
 
+    /** Tombol Mulai atau Enter di kolom username: presenter menyimpan username lalu memulai game. */
+    private void startFromHome() {
+        if (presenter != null && presenter.onStartRequested(homeScreen.getUsername())) {
+            selected = null;
+            overlay = Overlay.NONE;
+            homeScreen.blur();
+        } else {
+            homeScreen.focusUsername(); // username kosong: langsung bisa mengetik
+        }
+    }
+
     private void handlePauseClick(Point p) {
+        requestFocusInWindow();
         switch (pauseMenu.click(p)) {
             case RESUME -> {
                 pauseMenu.reset();
                 presenter.onPauseToggled();
             }
             case TOGGLE_MUSIC -> sound.toggleMusic();
+            case VOLUME_DOWN -> sound.changeVolume(-1);
+            case VOLUME_UP -> sound.changeVolume(1);
             case MAIN_MENU -> {
                 pauseMenu.reset();
                 homeScreen.reset();
@@ -466,7 +531,7 @@ public class GamePanel extends JPanel implements GameView {
         }
         drawOverlay(g);
         if (isPaused()) {
-            pauseMenu.draw(g, hover, sound.isMusicOn());
+            pauseMenu.draw(g, hover, sound.isMusicOn(), sound.getVolume());
         }
         g.dispose();
         Toolkit.getDefaultToolkit().sync();
@@ -476,15 +541,19 @@ public class GamePanel extends JPanel implements GameView {
         g.setColor(BAR_COLOR);
         g.fillRect(0, 0, VIEW_WIDTH, HUD_HEIGHT);
 
-        // Balok kiri atas: Achievement dan Impact.
+        // Balok kiri atas: Achievement, Destroyer (musuh dilumpuhkan), Impact di peta, Fire (api dipadamkan).
         Ui.drawBox(g, STATS_BOX, new Color(20, 22, 32));
         g.setFont(hudFont);
+        int left = STATS_BOX.x + 14;
+        int right = STATS_BOX.x + 280;
         g.setColor(GOLD);
-        g.drawString("Achievement: " + hudScore, STATS_BOX.x + 14, STATS_BOX.y + 22);
+        g.drawString("Achievement: " + hudScore, left, STATS_BOX.y + 22);
+        g.drawString("Destroyer: " + world.getDestroyerCount(), right, STATS_BOX.y + 22);
         int impacts = world.getImpacts().size();
         g.setColor(impacts >= GameWorld.IMPACT_LIMIT * 2 / 3 ? new Color(255, 90, 90) : Color.WHITE);
-        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT,
-                STATS_BOX.x + 14, STATS_BOX.y + 42);
+        g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, left, STATS_BOX.y + 42);
+        g.setColor(Color.WHITE);
+        g.drawString("Fire: " + world.getFireCount(), right, STATS_BOX.y + 42);
 
         // Tombol hamburger (Esc tetap bisa).
         boolean over = hover != null && HAMBURGER.contains(hover);
