@@ -5,7 +5,7 @@ Game 2D defense dengan Java Swing (JDK 21+) berarsitektur Model-View-Presenter.
 ## Basis data (tabel `tachievement`)
 Skor pemain disimpan di MySQL/MariaDB (mis. XAMPP) lewat JDBC. Lapisan model: `AchievementRepository` (antarmuka), `MysqlAchievementRepository` (JDBC), `DbConfig`, `AchievementRecord`.
 1. Jalankan MySQL (XAMPP: Start pada modul MySQL).
-2. Unduh **mysql-connector-j** (berkas `.jar`), taruh di folder `lib/` proyek, lalu daftarkan sebagai library (lihat langkah IntelliJ di bawah). Tanpa itu layar utama menampilkan "Driver mysql-connector-j (.jar) belum terpasang."
+2. Driver **mysql-connector-j 26.7.0** sudah disertakan di folder proyek (`mysql-connector-j-26.7.0.jar`). Daftarkan sebagai library (lihat langkah IntelliJ di bawah). Tanpa itu layar utama menampilkan "Driver mysql-connector-j (.jar) belum terpasang." Lisensi: GPLv2 dengan FOSS Exception.
 3. Koneksi JDBC ada di `DbConfig`: `jdbc:mysql://localhost:3306/dbecowarrior`, user `root`, tanpa password (bawaan XAMPP). Bila MySQL-mu berbeda, ubah konstanta di `DbConfig`.
 4. Database `dbecowarrior` dan tabel `tachievement` dibuat otomatis saat pertama dipakai.
 
@@ -21,14 +21,14 @@ Di setiap akhir permainan (game over, selesai, atau keluar ke menu lewat menu je
 ## Menjalankan di IntelliJ IDEA
 1. Buka folder proyek, pilih SDK 21 atau lebih baru.
 2. Klik kanan folder `src` > **Mark Directory as > Sources Root**.
-3. **File > Project Structure > Libraries > +** lalu pilih `lib/mysql-connector-j-*.jar`.
+3. **File > Project Structure > Libraries > +** lalu pilih `mysql-connector-j-26.7.0.jar` di folder proyek.
 4. Jalankan `src/Main.java`.
 
 ## Menjalankan dari terminal (bash)
 ```bash
 javac -d out $(find src -name '*.java')
 cp -r src/assets out/
-java -cp "out:lib/mysql-connector-j-X.Y.Z.jar" Main   # di Windows pakai ; bukan :
+java -cp "out:mysql-connector-j-26.7.0.jar" Main   # di Windows pakai ; bukan :
 ```
 
 ## Layar utama
