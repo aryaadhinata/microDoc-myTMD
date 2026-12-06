@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Tabel {@code tachievement} di MySQL/MariaDB lewat JDBC. Tabel (dan database,
  * bila URL memuat {@code createDatabaseIfNotExist=true}) dibuat otomatis.
- * Driver {@code mysql-connector-j} harus ada di classpath.
+ * Driver {@code mysql-connector-j} harus ada di classpath; bila tidak, pesannya memberi tahu.
  */
 public class MysqlAchievementRepository implements AchievementRepository {
     /** Pembuka koneksi baru; dipisah agar bisa diganti saat pengujian. */
@@ -34,6 +34,8 @@ public class MysqlAchievementRepository implements AchievementRepository {
     static final String ADD_RESULT =
             "UPDATE tachievement SET destroyer = destroyer + ?, fire = fire + ?, "
                     + "achievement = achievement + ? WHERE username = ?";
+
+    private static final int MAX_MESSAGE = 56;
 
     private final ConnectionSource source;
 
@@ -104,6 +106,25 @@ public class MysqlAchievementRepository implements AchievementRepository {
     }
 
     private static AchievementStoreException failure(SQLException e) {
-        return new AchievementStoreException("Basis data: " + e.getMessage(), e);
+        return new AchievementStoreException(describe(e), e);
+    }
+
+    /**
+     * Pesan singkat untuk pemain: cukup untuk dua baris di layar utama. Driver yang
+     * belum terpasang dijelaskan langsung; pesan lain dipotong di baris pertama.
+     */
+    static String describe(SQLException e) {
+        String text = e.getMessage() == null ? "" : e.getMessage().strip();
+        if (text.startsWith("No suitable driver")) {
+            return "Driver mysql-connector-j (.jar) belum terpasang.";
+        }
+        int newline = text.indexOf('\n');
+        if (newline > 0) {
+            text = text.substring(0, newline).strip();
+        }
+        if (text.isEmpty()) {
+            return e.getClass().getSimpleName();
+        }
+        return text.length() > MAX_MESSAGE ? text.substring(0, MAX_MESSAGE - 3) + "..." : text;
     }
 }

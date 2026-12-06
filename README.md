@@ -5,9 +5,9 @@ Game 2D defense dengan Java Swing (JDK 21+) berarsitektur Model-View-Presenter.
 ## Basis data (tabel `tachievement`)
 Skor pemain disimpan di MySQL/MariaDB (mis. XAMPP) lewat JDBC. Lapisan model: `AchievementRepository` (antarmuka), `MysqlAchievementRepository` (JDBC), `DbConfig`, `AchievementRecord`.
 1. Jalankan MySQL (XAMPP: Start pada modul MySQL).
-2. Unduh **mysql-connector-j** (berkas `.jar`) dan taruh di folder `lib/` proyek.
+2. Unduh **mysql-connector-j** (berkas `.jar`), taruh di folder `lib/` proyek, lalu daftarkan sebagai library (lihat langkah IntelliJ di bawah). Tanpa itu layar utama menampilkan "Driver mysql-connector-j (.jar) belum terpasang."
 3. Koneksi JDBC ada di `DbConfig`: `jdbc:mysql://localhost:3306/dbecowarrior`, user `root`, tanpa password (bawaan XAMPP). Bila MySQL-mu berbeda, ubah konstanta di `DbConfig`.
-4. Database `dbecowarrior` dan tabel `tachievement` dibuat otomatis saat pertama dipakai. Skrip manual ada di `database/tachievement.sql`.
+4. Database `dbecowarrior` dan tabel `tachievement` dibuat otomatis saat pertama dipakai.
 
 | Kolom | Isi |
 |---|---|
