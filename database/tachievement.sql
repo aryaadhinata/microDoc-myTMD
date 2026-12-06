@@ -1,7 +1,7 @@
 -- Skema tabel achievement. Aplikasi membuatnya otomatis; berkas ini hanya
 -- untuk membuat manual lewat phpMyAdmin atau klien MySQL.
-CREATE DATABASE IF NOT EXISTS db_microdoc;
-USE db_microdoc;
+CREATE DATABASE IF NOT EXISTS dbecowarrior;
+USE dbecowarrior;
 
 CREATE TABLE IF NOT EXISTS tachievement (
     username    VARCHAR(50) NOT NULL PRIMARY KEY,

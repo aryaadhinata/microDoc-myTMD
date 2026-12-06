@@ -1,5 +1,0 @@
-# Salin menjadi db.properties lalu ubah bila pengaturan MySQL-mu berbeda.
-# Tanpa berkas ini dipakai bawaan XAMPP: root tanpa password, database db_microdoc.
-db.url=jdbc:mysql://localhost:3306/db_microdoc?createDatabaseIfNotExist=true
-db.user=root
-db.password=
