@@ -36,6 +36,7 @@ public class GameWorld {
     /** Musuh yang dilumpuhkan dan titik api (impact) yang dipadamkan; disimpan ke tabel tachievement. */
     private int destroyerCount;
     private int fireCount;
+    private boolean type3Reached;
     private String playerName = "";
     private int currentStage = 1;
     private GameState state = GameState.MENU;
@@ -84,6 +85,7 @@ public class GameWorld {
         achievementScore = 0;
         destroyerCount = 0;
         fireCount = 0;
+        type3Reached = false;
         clearArena();
         setupInitialDoctors();
     }
@@ -264,7 +266,34 @@ public class GameWorld {
         }
         achievementScore -= target.getCost();
         selectedDoctor.upgrade();
+        if (target == DoctorType.TIPE_3) {
+            type3Reached = true;
+        }
         return true;
+    }
+
+    /** Sudah pernah ada dokter yang di-upgrade ke Tipe 3 dalam permainan ini. */
+    public boolean hasReachedType3() {
+        return type3Reached;
+    }
+
+    /**
+     * Berapa dokter {@code type} yang bisa dibuat (tipe 1) atau dibentuk lewat upgrade
+     * (tipe 2 dan 3) dengan Achievement sekarang. Upgrade juga dibatasi jumlah dokter
+     * tipe sebelumnya yang masih hidup.
+     */
+    public int affordableCount(DoctorType type) {
+        int byScore = Math.max(0, achievementScore) / type.getCost();
+        if (type.isSpawnable()) {
+            return byScore;
+        }
+        int candidates = 0;
+        for (Doctor doctor : doctors) {
+            if (!doctor.isDead() && doctor.getType() == type.previous()) {
+                candidates++;
+            }
+        }
+        return Math.min(byScore, candidates);
     }
 
     // ---------------- Kartu info dan slow-mo ----------------

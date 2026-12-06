@@ -7,4 +7,3 @@ out/
 *.iml
 
 # Pengaturan koneksi lokal (berisi password)
-db.properties

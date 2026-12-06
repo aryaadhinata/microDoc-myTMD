@@ -1,6 +1,7 @@
 package view;
 
 import model.AchievementRecord;
+import model.GameOverCause;
 import model.SoundCue;
 
 import java.util.List;
@@ -13,7 +14,8 @@ public interface GameView {
 
     void showStageClear();
 
-    void showGameOver();
+    /** Kalah; {@code cause} menentukan pesan di layar Game Over. */
+    void showGameOver(GameOverCause cause);
 
     /** Semua stage selesai. */
     void showGameComplete();

@@ -7,6 +7,7 @@ import model.Direction;
 import model.DoctorType;
 import model.Effect;
 import model.Entity;
+import model.GameOverCause;
 import model.GameState;
 import model.GameWorld;
 import model.InfoCard;
@@ -51,9 +52,8 @@ public class GamePanel extends JPanel implements GameView {
     private static final int VIEW_WIDTH = Arena.WIDTH;
     private static final int VIEW_HEIGHT = HUD_HEIGHT + Arena.HEIGHT + SHOP_HEIGHT;
     private static final int SPRITE = ShadowPainter.SPRITE;
-    private static final int CARD_WIDTH = 328;
-    private static final int CARD_GAP = 12;
-    private static final int CARD_START_X = 8;
+    private static final int CARD_WIDTH = 200;
+    private static final int CARD_GAP = 16;
 
     /** Tombol hamburger (jeda) di kanan HUD. */
     private static final Rectangle HAMBURGER = new Rectangle(VIEW_WIDTH - 68, 10, 52, 44);
@@ -74,9 +74,9 @@ public class GamePanel extends JPanel implements GameView {
     private final Font hudFont;
     private final Font hintFont;
     private final Font cardFont;
-    private final Font hotkeyFont;
+    private final Font countFont;
     private final HeroBanner heroBanner;
-    private final CompleteBox completeBox;
+    private final EndBox endBox;
     private final InfoCardPainter infoPainter;
     private GamePresenter presenter;
 
@@ -84,6 +84,7 @@ public class GamePanel extends JPanel implements GameView {
     private volatile int hudWave = 1;
     private volatile int hudStage = 1;
     private volatile Overlay overlay = Overlay.NONE;
+    private volatile GameOverCause gameOverCause = GameOverCause.IMPACT;
     /** Mode spawn: tipe yang akan diletakkan, atau null. */
     private DoctorType selected;
     private Point hover;
@@ -96,11 +97,11 @@ public class GamePanel extends JPanel implements GameView {
         this.hudFont = assets.font(14);
         this.hintFont = assets.font(16);
         this.cardFont = assets.font(12);
-        this.hotkeyFont = assets.font(10);
+        this.countFont = assets.font(24);
         this.pauseMenu = new PauseMenu(assets, VIEW_WIDTH, VIEW_HEIGHT);
         this.homeScreen = new HomeScreen(assets, VIEW_WIDTH, VIEW_HEIGHT);
         this.heroBanner = new HeroBanner(assets, VIEW_WIDTH, VIEW_HEIGHT);
-        this.completeBox = new CompleteBox(assets, VIEW_WIDTH, VIEW_HEIGHT);
+        this.endBox = new EndBox(assets, VIEW_WIDTH, VIEW_HEIGHT);
         this.infoPainter = new InfoCardPainter(assets, VIEW_WIDTH, VIEW_HEIGHT);
         setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
         setBackground(Color.BLACK);
@@ -205,7 +206,8 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     @Override
-    public void showGameOver() {
+    public void showGameOver(GameOverCause cause) {
+        gameOverCause = cause;
         overlay = Overlay.GAME_OVER;
     }
 
@@ -369,8 +371,8 @@ public class GamePanel extends JPanel implements GameView {
             presenter.onInfoDismissed();
             return;
         }
-        if (overlay == Overlay.GAME_COMPLETE) {
-            handleCompleteClick(p);
+        if (overlay == Overlay.GAME_COMPLETE || overlay == Overlay.GAME_OVER) {
+            handleEndClick(p);
             return;
         }
         if (overlay != Overlay.NONE) {
@@ -399,8 +401,9 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
-    private void handleCompleteClick(Point p) {
-        switch (completeBox.click(p)) {
+    /** Tombol Ulangi, Menu Utama, atau Keluar di layar selesai dan Game Over. */
+    private void handleEndClick(Point p) {
+        switch (endBox.click(p)) {
             case RESTART -> {
                 overlay = Overlay.NONE;
                 selected = null;
@@ -443,7 +446,6 @@ public class GamePanel extends JPanel implements GameView {
                 pauseMenu.reset();
                 presenter.onPauseToggled();
             }
-            case TOGGLE_MUSIC -> sound.toggleMusic();
             case VOLUME_DOWN -> sound.changeVolume(-1);
             case VOLUME_UP -> sound.changeVolume(1);
             case MAIN_MENU -> {
@@ -531,7 +533,7 @@ public class GamePanel extends JPanel implements GameView {
         }
         drawOverlay(g);
         if (isPaused()) {
-            pauseMenu.draw(g, hover, sound.isMusicOn(), sound.getVolume());
+            pauseMenu.draw(g, hover, sound.getVolume());
         }
         g.dispose();
         Toolkit.getDefaultToolkit().sync();
@@ -743,10 +745,14 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     private static int cardX(int index) {
-        return CARD_START_X + index * (CARD_WIDTH + CARD_GAP);
+        int total = DoctorType.values().length * CARD_WIDTH + (DoctorType.values().length - 1) * CARD_GAP;
+        return (VIEW_WIDTH - total) / 2 + index * (CARD_WIDTH + CARD_GAP);
     }
 
-    /** Kartu 1: buat dokter tipe 1. Kartu 2 dan 3: upgrade dokter yang sedang dipilih. */
+    /**
+     * Tiga kartu ringkas: ikon dokter dan angka di sampingnya, yaitu berapa dokter
+     * yang bisa dibuat (Tipe 1) atau di-upgrade (Tipe 2 dan 3) dengan Achievement sekarang.
+     */
     private void drawShop(Graphics2D g) {
         int top = HUD_HEIGHT + Arena.HEIGHT;
         g.setColor(BAR_COLOR);
@@ -754,39 +760,25 @@ public class GamePanel extends JPanel implements GameView {
         Doctor chosen = world.getSelectedDoctor();
         for (DoctorType type : DoctorType.values()) {
             int x = cardX(type.ordinal());
-            boolean spawnCard = type.isSpawnable();
-            boolean fits = spawnCard || (chosen != null && chosen.getType() == type.previous());
-            boolean usable = fits && world.getAchievementScore() >= type.getCost();
-            g.setColor(usable ? new Color(70, 80, 115) : new Color(48, 50, 62));
+            int count = world.affordableCount(type);
+            boolean ready = count > 0;
+            boolean aimed = type.isSpawnable() || (chosen != null && chosen.getType() == type.previous());
+            g.setColor(ready && aimed ? new Color(70, 80, 115) : new Color(48, 50, 62));
             g.fillRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
-            if (spawnCard && type == selected) {
+            if (type.isSpawnable() && type == selected) {
                 g.setColor(GOLD);
                 g.setStroke(new BasicStroke(3));
                 g.drawRoundRect(x, top + 8, CARD_WIDTH, 80, 10, 10);
             }
             Graphics2D icon = (Graphics2D) g.create();
-            if (!fits) {
+            if (!ready) {
                 icon.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
             }
-            icon.drawImage(assets.doctor(type)[0], x + 4, top + 16, 64, 64, null);
+            icon.drawImage(assets.doctor(type)[0], x + 18, top + 16, 64, 64, null);
             icon.dispose();
-
-            g.setFont(cardFont);
-            g.setColor(fits ? Color.WHITE : Color.GRAY);
-            String verb = spawnCard ? "Buat " : "Upgrade ";
-            g.drawString((type.ordinal() + 1) + ". " + verb + "Tipe " + (type.ordinal() + 1),
-                    x + 72, top + 34);
-            if (fits) {
-                g.setColor(usable ? GOLD : Color.GRAY);
-                g.drawString("Biaya " + type.getCost(), x + 72, top + 54);
-            } else {
-                g.setColor(Color.GRAY);
-                g.drawString("Pilih dokter Tipe " + (type.previous().ordinal() + 1), x + 72, top + 54);
-            }
-            g.setFont(hotkeyFont);
-            g.setColor(fits ? Color.LIGHT_GRAY : Color.GRAY);
-            g.drawString(spawnCard ? "Tombol: 1 / Enter" : "Tombol: " + (type.ordinal() + 1) + " / Space",
-                    x + 72, top + 74);
+            g.setFont(countFont);
+            g.setColor(ready ? GOLD : Color.GRAY);
+            g.drawString("x" + count, x + 98, top + 58);
         }
     }
 
@@ -796,32 +788,21 @@ public class GamePanel extends JPanel implements GameView {
             return;
         }
         if (current == Overlay.GAME_COMPLETE) {
-            completeBox.draw(g, hover);
+            endBox.drawComplete(g, hover);
+            return;
+        }
+        if (current == Overlay.GAME_OVER) {
+            endBox.drawGameOver(g, hover, gameOverCause);
             return;
         }
         g.setColor(new Color(0, 0, 0, 170));
         g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-
-        String title;
-        String hint;
-        if (current == Overlay.GAME_OVER) {
-            boolean overrun;
-            synchronized (world) {
-                overrun = world.isImpactLimitReached();
-            }
-            title = "GAME OVER";
-            hint = (overrun ? "Peta dipenuhi impact. " : "Semua dokter tumbang. ")
-                    + "Klik untuk mengulang dari Stage 1";
-        } else {
-            title = "STAGE CLEAR!";
-            hint = "Klik untuk lanjut ke Stage " + (hudStage + 1);
-        }
         g.setFont(titleFont);
-        g.setColor(current == Overlay.GAME_OVER ? new Color(255, 100, 100) : GOLD);
-        drawCentered(g, title, VIEW_HEIGHT / 2 - 10);
+        g.setColor(GOLD);
+        drawCentered(g, "STAGE CLEAR!", VIEW_HEIGHT / 2 - 10);
         g.setFont(hintFont);
         g.setColor(Color.WHITE);
-        drawCentered(g, hint, VIEW_HEIGHT / 2 + 36);
+        drawCentered(g, "Klik untuk lanjut ke Stage " + (hudStage + 1), VIEW_HEIGHT / 2 + 36);
     }
 
     private static void drawCentered(Graphics2D g, String text, int y) {

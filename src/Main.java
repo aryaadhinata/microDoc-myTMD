@@ -16,7 +16,6 @@ import view.MainFrame;
 import view.SoundPlayer;
 
 import javax.swing.SwingUtilities;
-import java.nio.file.Path;
 
 public class Main {
     public static void main(String[] args) {
@@ -26,9 +25,9 @@ public class Main {
             SoundPlayer sound = new SoundPlayer();
             GamePanel panel = new GamePanel(world, new AssetLoader(), sound);
             MainFrame frame = new MainFrame(panel, sound);
-            // Tabel tachievement di MySQL; pengaturan koneksi dari db.properties (opsional).
+            // Tabel tachievement di MySQL lewat JDBC (pengaturan koneksi di DbConfig).
             MysqlAchievementRepository achievements =
-                    new MysqlAchievementRepository(DbConfig.load(Path.of("db.properties")));
+                    new MysqlAchievementRepository(DbConfig.defaults());
             GamePresenter presenter = new GamePresenter(world, waveManager, panel, achievements);
             panel.setPresenter(presenter);
 

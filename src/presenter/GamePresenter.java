@@ -6,6 +6,7 @@ import model.Doctor;
 import model.DoctorType;
 import model.Effect;
 import model.Entity;
+import model.GameOverCause;
 import model.GameState;
 import model.GameWorld;
 import model.Impact;
@@ -289,10 +290,11 @@ public class GamePresenter implements Runnable {
         return true;
     }
 
-    /** Tombol Ulangi di layar selesai: permainan baru dari Stage 1 (musik game terus berjalan). */
+    /** Tombol Ulangi di layar selesai atau Game Over: permainan baru dari Stage 1 (musik game terus berjalan). */
     public void onRestartRequested() {
         synchronized (world) {
-            if (world.getState() != GameState.GAME_COMPLETE) {
+            if (world.getState() != GameState.GAME_COMPLETE
+                    && world.getState() != GameState.GAME_OVER) {
                 return;
             }
             beginNewGame();
@@ -311,11 +313,12 @@ public class GamePresenter implements Runnable {
         refreshHud();
     }
 
-    /** Menu Utama di menu jeda atau layar selesai: kembali ke layar utama (permainan dibuang). */
+    /** Menu Utama di menu jeda, layar selesai, atau Game Over: kembali ke layar utama (permainan dibuang). */
     public void onMenuRequested() {
         synchronized (world) {
             if (world.getState() != GameState.PAUSED
-                    && world.getState() != GameState.GAME_COMPLETE) {
+                    && world.getState() != GameState.GAME_COMPLETE
+                    && world.getState() != GameState.GAME_OVER) {
                 return;
             }
             saveResult(); // permainan yang dihentikan juga tersimpan
@@ -539,9 +542,12 @@ public class GamePresenter implements Runnable {
         boolean noDoctorLeft = world.getDoctors().isEmpty()
                 && world.getAchievementScore() < DoctorType.TIPE_1.getCost();
         if (world.isImpactLimitReached() || noDoctorLeft) {
+            GameOverCause cause = world.isImpactLimitReached() ? GameOverCause.IMPACT
+                    : world.hasReachedType3() ? GameOverCause.NO_DOCTOR_AFTER_TYPE3
+                    : GameOverCause.NO_DOCTOR_BEFORE_TYPE3;
             world.setState(GameState.GAME_OVER);
             saveResult();
-            view.showGameOver();
+            view.showGameOver(cause);
         } else if (waveManager.isStageComplete()) {
             if (world.getCurrentStage() >= GameWorld.MAX_STAGE) {
                 world.setState(GameState.GAME_COMPLETE);

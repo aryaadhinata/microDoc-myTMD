@@ -8,16 +8,16 @@ import java.awt.Rectangle;
 
 /** Menu jeda dan layar bantuan. Hanya menggambar dan membaca klik; tanpa logika game. */
 public class PauseMenu {
-    public enum Action { NONE, RESUME, TOGGLE_MUSIC, VOLUME_DOWN, VOLUME_UP, MAIN_MENU, QUIT }
+    public enum Action { NONE, RESUME, VOLUME_DOWN, VOLUME_UP, MAIN_MENU, QUIT }
 
     private enum Screen { MENU, HELP }
 
     private static final int BUTTON_WIDTH = 340;
     private static final int BUTTON_HEIGHT = 44;
     private static final int BUTTON_GAP = 10;
-    /** Baris: Lanjutkan, Bantuan, Musik, Volume, Menu Utama, Keluar. */
-    private static final int BUTTON_COUNT = 6;
-    private static final int VOLUME_ROW = 3;
+    /** Baris: Lanjutkan, Bantuan, Volume, Menu Utama, Keluar. */
+    private static final int BUTTON_COUNT = 5;
+    private static final int VOLUME_ROW = 2;
     private static final int VOLUME_BUTTON = 56;
     private static final int BOX_TOP = 100;
     private static final int BUTTONS_TOP = 200;
@@ -64,38 +64,35 @@ public class PauseMenu {
             return Action.RESUME;
         } else if (button(1).contains(p)) {
             screen = Screen.HELP;
-        } else if (button(2).contains(p)) {
-            return Action.TOGGLE_MUSIC;
         } else if (volumeDown().contains(p)) {
             return Action.VOLUME_DOWN;
         } else if (volumeUp().contains(p)) {
             return Action.VOLUME_UP;
-        } else if (button(4).contains(p)) {
+        } else if (button(3).contains(p)) {
             return Action.MAIN_MENU;
-        } else if (button(5).contains(p)) {
+        } else if (button(4).contains(p)) {
             return Action.QUIT;
         }
         return Action.NONE;
     }
 
-    public void draw(Graphics2D g, Point hover, boolean musicOn, double volume) {
+    public void draw(Graphics2D g, Point hover, double volume) {
         g.setColor(new Color(0, 0, 0, 190));
         g.fillRect(0, 0, width, height);
         if (screen == Screen.HELP) {
             help.draw(g, hover);
         } else {
-            drawMenu(g, hover, musicOn, volume);
+            drawMenu(g, hover, volume);
         }
     }
 
-    private void drawMenu(Graphics2D g, Point hover, boolean musicOn, double volume) {
-        Rectangle box = new Rectangle(width / 2 - 250, BOX_TOP, 500, 480);
+    private void drawMenu(Graphics2D g, Point hover, double volume) {
+        Rectangle box = new Rectangle(width / 2 - 250, BOX_TOP, 500, 426);
         Ui.drawBox(g, box);
         g.setFont(titleFont);
         g.setColor(Ui.GOLD);
         Ui.drawCentered(g, width, "JEDA", box.y + 80);
-        String[] labels = {"Lanjutkan", "Bantuan", "Musik: " + (musicOn ? "Nyala" : "Mati"),
-                null, "Menu Utama", "Keluar"};
+        String[] labels = {"Lanjutkan", "Bantuan", null, "Menu Utama", "Keluar"};
         for (int i = 0; i < BUTTON_COUNT; i++) {
             if (i != VOLUME_ROW) {
                 Ui.drawButton(g, buttonFont, button(i), labels[i], hover);
