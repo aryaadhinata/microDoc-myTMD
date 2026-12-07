@@ -24,7 +24,7 @@ class InfoScreen {
                             + "Tipe 1 ke 2 lalu 2 ke 3."},
             {"SKOR TERSIMPAN",
                     "Isi username di layar utama lalu klik Mulai. Tiap permainan menambah "
-                            + "Destroyer, Fire, dan sisa Achievement ke tabel."},
+                            + "sisa Achievement, musuh yang dikalahkan, dan api yang dipadamkan ke tabel."},
             {"LAINNYA",
                     "Hamburger atau Esc: jeda, volume, menu utama.",
                     "M: musik nyala/mati (di layar utama tekan Esc dulu)."}

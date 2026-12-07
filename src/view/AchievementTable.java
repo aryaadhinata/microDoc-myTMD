@@ -11,14 +11,14 @@ import java.awt.Rectangle;
 import java.util.List;
 
 /**
- * Tabel isi tachievement (Username, Achievement, Sickness, Symptom) di layar awal.
+ * Tabel isi tachievement (Username, Achievement, Destroyer, Fire) di layar awal.
  * Baris yang tidak muat digulir dengan roda mouse atau tombol panah di kanan tabel.
  */
 public class AchievementTable {
     public static final int VISIBLE_ROWS = 7;
     private static final int ROW_HEIGHT = 30;
     private static final int SCROLL_WIDTH = 30;
-    private static final String[] HEADERS = {"Username", "Achievement", "Sickness", "Symptom"};
+    private static final String[] HEADERS = {"Username", "Achievement", "Destroyer", "Fire"};
     private static final int[] COLUMN_WIDTHS = {150, 150, 125, 105};
 
     private final Rectangle bounds;

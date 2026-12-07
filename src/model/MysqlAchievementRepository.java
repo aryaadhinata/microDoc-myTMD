@@ -1,7 +1,6 @@
 package model;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,7 +11,7 @@ import java.util.List;
 /**
  * Tabel {@code tachievement} di MySQL/MariaDB lewat JDBC. Tabel (dan database,
  * bila URL memuat {@code createDatabaseIfNotExist=true}) dibuat otomatis.
- * Driver {@code mysql-connector-j} harus ada di classpath; bila tidak, pesannya memberi tahu.
+ * Driver {@code mysql-connector-j} dicari lewat {@link JdbcConnector}; bila tidak ada, pesannya memberi tahu.
  */
 public class MysqlAchievementRepository implements AchievementRepository {
     /** Pembuka koneksi baru; dipisah agar bisa diganti saat pengujian. */
@@ -40,7 +39,7 @@ public class MysqlAchievementRepository implements AchievementRepository {
     private final ConnectionSource source;
 
     public MysqlAchievementRepository(DbConfig config) {
-        this(() -> DriverManager.getConnection(config.url(), config.user(), config.password()));
+        this(() -> JdbcConnector.connect(config));
     }
 
     public MysqlAchievementRepository(ConnectionSource source) {
@@ -116,7 +115,7 @@ public class MysqlAchievementRepository implements AchievementRepository {
     static String describe(SQLException e) {
         String text = e.getMessage() == null ? "" : e.getMessage().strip();
         if (text.startsWith("No suitable driver")) {
-            return "Driver mysql-connector-j (.jar) belum terpasang.";
+            return "Jar mysql-connector-j tidak ditemukan di folder proyek.";
         }
         int newline = text.indexOf('\n');
         if (newline > 0) {

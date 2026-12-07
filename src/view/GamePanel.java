@@ -57,7 +57,7 @@ public class GamePanel extends JPanel implements GameView {
 
     /** Tombol hamburger (jeda) di kanan HUD. */
     private static final Rectangle HAMBURGER = new Rectangle(VIEW_WIDTH - 68, 10, 52, 44);
-    /** Balok Achievement, Destroyer, Impact, dan Fire di kiri atas. */
+    /** Balok Achievement, Sickness, Impact, dan Symptom di kiri atas. */
     private static final Rectangle STATS_BOX = new Rectangle(8, 6, 500, 52);
 
     private static final Color BAR_COLOR = new Color(32, 36, 52);
@@ -543,19 +543,19 @@ public class GamePanel extends JPanel implements GameView {
         g.setColor(BAR_COLOR);
         g.fillRect(0, 0, VIEW_WIDTH, HUD_HEIGHT);
 
-        // Balok kiri atas: Achievement, Destroyer (musuh dilumpuhkan), Impact di peta, Fire (api dipadamkan).
+        // Balok kiri atas: Achievement, Sickness (musuh dilumpuhkan), Impact di peta, Symptom (api dipadamkan).
         Ui.drawBox(g, STATS_BOX, new Color(20, 22, 32));
         g.setFont(hudFont);
         int left = STATS_BOX.x + 14;
         int right = STATS_BOX.x + 280;
         g.setColor(GOLD);
         g.drawString("Achievement: " + hudScore, left, STATS_BOX.y + 22);
-        g.drawString("Destroyer: " + world.getDestroyerCount(), right, STATS_BOX.y + 22);
+        g.drawString("Sickness: " + world.getDestroyerCount(), right, STATS_BOX.y + 22);
         int impacts = world.getImpacts().size();
         g.setColor(impacts >= GameWorld.IMPACT_LIMIT * 2 / 3 ? new Color(255, 90, 90) : Color.WHITE);
         g.drawString("Impact " + impacts + "/" + GameWorld.IMPACT_LIMIT, left, STATS_BOX.y + 42);
         g.setColor(Color.WHITE);
-        g.drawString("Fire: " + world.getFireCount(), right, STATS_BOX.y + 42);
+        g.drawString("Symptom: " + world.getFireCount(), right, STATS_BOX.y + 42);
 
         // Tombol hamburger (Esc tetap bisa).
         boolean over = hover != null && HAMBURGER.contains(hover);

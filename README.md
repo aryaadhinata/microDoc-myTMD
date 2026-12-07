@@ -5,15 +5,15 @@ Game 2D defense dengan Java Swing (JDK 21+) berarsitektur Model-View-Presenter.
 ## Basis data (tabel `tachievement`)
 Skor pemain disimpan di MySQL/MariaDB (mis. XAMPP) lewat JDBC. Lapisan model: `AchievementRepository` (antarmuka), `MysqlAchievementRepository` (JDBC), `DbConfig`, `AchievementRecord`.
 1. Jalankan MySQL (XAMPP: Start pada modul MySQL).
-2. Driver **mysql-connector-j 26.7.0** sudah disertakan di folder proyek (`mysql-connector-j-26.7.0.jar`). Daftarkan sebagai library (lihat langkah IntelliJ di bawah). Tanpa itu layar utama menampilkan "Driver mysql-connector-j (.jar) belum terpasang." Lisensi: GPLv2 dengan FOSS Exception.
+2. Sediakan driver **mysql-connector-j** (`mysql-connector-j*.jar`) di folder proyek, `lib`, atau `src/lib`. Aplikasi mencarinya otomatis bila driver belum ada di classpath. Jika tidak ditemukan, layar utama menampilkan "Jar mysql-connector-j tidak ditemukan di folder proyek." Lisensi Connector/J: GPLv2 dengan FOSS Exception.
 3. Koneksi JDBC ada di `DbConfig`: `jdbc:mysql://localhost:3306/dbecowarrior`, user `root`, tanpa password (bawaan XAMPP). Bila MySQL-mu berbeda, ubah konstanta di `DbConfig`.
 4. Database `dbecowarrior` dan tabel `tachievement` dibuat otomatis saat pertama dipakai.
 
 | Kolom | Isi |
 |---|---|
 | `username` | nama pemain (kunci utama, maksimal 20 karakter di game) |
-| `destroyer` | jumlah musuh yang berhasil dilumpuhkan |
-| `fire` | jumlah titik api (impact) yang berhasil dipadamkan |
+| `destroyer` | jumlah musuh yang berhasil dilumpuhkan (tampil sebagai Sickness di HUD) |
+| `fire` | jumlah titik api (impact) yang berhasil dipadamkan (tampil sebagai Symptom di HUD) |
 | `achievement` | sisa Achievement di HUD saat permainan berakhir |
 
 Di setiap akhir permainan (game over, selesai, atau keluar ke menu lewat menu jeda) hasilnya **ditambahkan** ke baris pemain itu sehingga terus bertambah. Username yang sudah ada tidak dibuat ulang. Tanpa driver atau tanpa MySQL, game tetap bisa dimainkan; layar utama menampilkan pesan dan skor tidak tersimpan.
@@ -21,7 +21,7 @@ Di setiap akhir permainan (game over, selesai, atau keluar ke menu lewat menu je
 ## Menjalankan di IntelliJ IDEA
 1. Buka folder proyek, pilih SDK 21 atau lebih baru.
 2. Klik kanan folder `src` > **Mark Directory as > Sources Root**.
-3. **File > Project Structure > Libraries > +** lalu pilih `mysql-connector-j-26.7.0.jar` di folder proyek.
+3. (Opsional) **File > Project Structure > Libraries > +** lalu pilih JAR Connector/J, dan pastikan library ditambahkan ke **Modules > Dependencies**.
 4. Jalankan `src/Main.java`.
 
 ## Menjalankan dari terminal (bash)
@@ -36,7 +36,7 @@ java -cp "out:mysql-connector-j-26.7.0.jar" Main   # di Windows pakai ; bukan :
 - Latarnya background Stage 1 (kulit) dan Stage 2 (tulang) yang ditumpuk dan dikaburkan seperti rontgen (`XrayBackground`).
 - Di bagian bawah ada animasi platformer pada satu garis tanpa lantai (`HomeScene`). Tiga dokter (satu tiap tipe) **berkerumun** di tengah, sedangkan tiga musuh (bakteri, virus, impostor) muncul **terpisah dari samping**. Dokter menghampiri musuh terdekat; begitu dekat, musuh **kabur** keluar layar lalu muncul lagi dari **ujung seberangnya**, dan seterusnya. Dokter tidak pernah keluar layar. Dua musuh yang berpapasan saling melompat agar tidak bertumpuk.
 - Judul satu baris **micro-Doc**; tulisan kecil **myTMD** miring 30 derajat menimpa "Doc" dan berdenyut pelan (gaya splash menu Minecraft). Tombol `M` tetap menyalakan/mematikan musik, tetapi tidak ada teks petunjuknya di layar.
-- Di sisi kiri ada kolom **Username** dan tabel `tachievement` (Username, Achievement, Sickness, Symptom; kolom `destroyer` dan `fire` di basis data) yang bisa digulir dengan roda mouse atau tombol panah. Klik sebuah baris untuk memakai username itu. **Mulai** (atau `Enter` di kolom username) menyimpan username bila belum ada lalu memulai game; tanpa username game tidak dimulai.
+- Di sisi kiri ada kolom **Username** dan tabel `tachievement` (Username, Achievement, Destroyer, Fire; sama dengan kolom `destroyer` dan `fire` di basis data) yang bisa digulir dengan roda mouse atau tombol panah. Klik sebuah baris untuk memakai username itu. **Mulai** (atau `Enter` di kolom username) menyimpan username bila belum ada lalu memulai game; tanpa username game tidak dimulai.
 - Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m`). Tekan `Esc` atau klik di luar kolom untuk melepas fokus agar `M` kembali menyalakan/mematikan musik.
 - Teks Kredit ada di `InfoScreen.CREDITS`.
 
@@ -59,7 +59,7 @@ java -cp "out:mysql-connector-j-26.7.0.jar" Main   # di Windows pakai ; bukan :
 - Setelah Stage 2 selesai muncul kotak "Selamat kamu sudah menyelesaikan game ini" dengan tiga tombol: **Ulangi** (permainan baru dari Stage 1), **Menu Utama**, dan **Keluar**.
 - **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn. Layar Game Over berupa kotak seperti layar selesai (**Ulangi**, **Menu Utama**, **Keluar**) dengan pesan sesuai penyebab: impact memenuhi peta, dokter habis sebelum pernah ada Tipe 3, atau dokter habis padahal sudah pernah upgrade ke Tipe 3.
 - **Kartu di bagian bawah** hanya berisi ikon dokter dan angka di sampingnya: berapa dokter Tipe 1 yang bisa dibuat, atau berapa dokter yang bisa di-upgrade ke Tipe 2 / 3, dengan Achievement sekarang (upgrade juga dibatasi jumlah dokter tipe sebelumnya yang masih hidup).
-- HUD kiri atas memuat **Achievement**, **Destroyer** (musuh dilumpuhkan), **Impact** (di peta, batas 15), dan **Fire** (impact dipadamkan).
+- HUD kiri atas memuat **Achievement**, **Sickness** (musuh dilumpuhkan), **Impact** (di peta, batas 15), dan **Symptom** (impact dipadamkan; disimpan sebagai `fire`).
 - Tombol **hamburger** di kanan atas atau `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, **Volume** (- / +), Menu Utama, Keluar). Musik dimatikan dengan `M` atau menurunkan volume ke 0%. **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
 - Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati). Volume utama (musik dan efek) diatur 0-100% di menu jeda.
 
