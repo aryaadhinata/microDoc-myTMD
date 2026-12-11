@@ -5,11 +5,8 @@ import model.world.GameWorld;
 import model.type.VirusType;
 
 import javax.imageio.ImageIO;
-import java.awt.AlphaComposite;
-import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -22,8 +19,10 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Memuat seluruh gambar dan font satu kali saat game dimulai, lalu menyediakannya ke view. Aset
- * dicari di classpath ({@code /assets/...}) dan, bila tidak ada, di folder {@code src/assets}
+ * Memuat seluruh gambar dan font satu kali saat game dimulai, lalu
+ * menyediakannya ke view. Aset
+ * dicari di classpath ({@code /assets/...}) dan, bila tidak ada, di folder
+ * {@code src/assets}
  * relatif terhadap folder kerja.
  */
 public class AssetLoader {
@@ -49,7 +48,8 @@ public class AssetLoader {
 
     /**
      * Memuat semua aset.
-     * @throws IllegalStateException bila sebuah aset tidak ditemukan
+     * 
+     * @throws IllegalStateException        bila sebuah aset tidak ditemukan
      * @throws java.io.UncheckedIOException bila sebuah gambar gagal dibaca
      */
     public AssetLoader() {
@@ -76,7 +76,10 @@ public class AssetLoader {
         baseFont = loadFont("fonts/PressStart2P-Regular.ttf");
     }
 
-    /** Font pixel Press Start 2P (OFL, Google Fonts). Bila gagal dimuat, memakai font bawaan. */
+    /**
+     * Font pixel Press Start 2P (OFL, Google Fonts). Bila gagal dimuat, memakai
+     * font bawaan.
+     */
     private static Font loadFont(String path) {
         try (InputStream in = resource(path).openStream()) {
             return Font.createFont(Font.TRUETYPE_FONT, in);
@@ -86,12 +89,18 @@ public class AssetLoader {
         }
     }
 
-    /** Ukuran dalam piksel; kelipatan 8 paling tajam, tetapi ukuran lain tetap terbaca. */
+    /**
+     * Ukuran dalam piksel; kelipatan 8 paling tajam, tetapi ukuran lain tetap
+     * terbaca.
+     */
     public Font font(float size) {
         return baseFont.deriveFont(Font.PLAIN, size);
     }
 
-    /** Cari di classpath dulu, lalu folder src/assets (bila dijalankan dari root proyek). */
+    /**
+     * Cari di classpath dulu, lalu folder src/assets (bila dijalankan dari root
+     * proyek).
+     */
     public static URL resource(String path) {
         URL url = AssetLoader.class.getResource("/assets/" + path);
         if (url != null) {
@@ -110,6 +119,7 @@ public class AssetLoader {
 
     /**
      * Membaca satu gambar.
+     * 
      * @throws java.io.UncheckedIOException bila gagal dibaca
      */
     private static BufferedImage image(String path) {
@@ -146,7 +156,9 @@ public class AssetLoader {
         return result;
     }
 
-    /** Lebar bayangan (piksel layar) menurut lebar tubuh sprite, dengan batas wajar. */
+    /**
+     * Lebar bayangan (piksel layar) menurut lebar tubuh sprite, dengan batas wajar.
+     */
     private static int shadowWidthFor(BufferedImage frame) {
         int minX = frame.getWidth();
         int maxX = -1;
@@ -167,7 +179,10 @@ public class AssetLoader {
         return virusShadowWidth.get(type);
     }
 
-    /** Frame sprite dokter bertipe {@code type}: 0-3 tampak depan, 7-8 langkah ke samping. */
+    /**
+     * Frame sprite dokter bertipe {@code type}: 0-3 tampak depan, 7-8 langkah ke
+     * samping.
+     */
     public BufferedImage[] doctor(DoctorType type) {
         return doctors.get(type);
     }
