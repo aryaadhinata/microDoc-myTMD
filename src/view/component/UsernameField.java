@@ -1,6 +1,6 @@
-package view;
+package view.component;
 
-import model.Username;
+import model.persistence.Username;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -18,7 +18,7 @@ public class UsernameField {
     private final Rectangle bounds;
     /** Font teks isian. */
     private final Font font;
-    /** Isi kolom; selalu lolos {@link model.Username#isAllowed}. */
+    /** Isi kolom; selalu lolos {@link model.persistence.Username#isAllowed}. */
     private final StringBuilder text = new StringBuilder();
     /** True bila kolom punya fokus: ketikan masuk ke sini dan tanda sisip berkedip. */
     private boolean active = true;
@@ -36,7 +36,7 @@ public class UsernameField {
 
     /**
      * Mengganti isi dengan {@code value} yang sudah dinormalkan lewat {@link
-     * model.Username#normalize}.
+     * model.persistence.Username#normalize}.
      */
     public void setText(String value) {
         text.setLength(0);

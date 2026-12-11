@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /**
  * Jenis penyakit. Kecepatan dalam piksel per frame, jeda impact dalam frame

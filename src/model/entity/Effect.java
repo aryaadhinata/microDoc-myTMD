@@ -1,4 +1,5 @@
-package model;
+package model.entity;
+import model.world.GameWorld;
 
 /**
  * Animasi serangan dokter (attack.png) pada sasarannya. Model hanya menyimpan posisi tetap dan

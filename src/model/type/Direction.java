@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /**
  * Arah hadap dokter. Dipakai View untuk memilih baris sprite (LEFT memakai sprite RIGHT yang

@@ -1,6 +1,6 @@
-package view;
+package view.component;
 
-import model.AchievementRecord;
+import model.persistence.AchievementRecord;
 
 import java.awt.Color;
 import java.awt.Font;

@@ -1,4 +1,5 @@
-package model;
+package model.world;
+import model.type.VirusType;
 
 import java.util.EnumSet;
 import java.util.Set;

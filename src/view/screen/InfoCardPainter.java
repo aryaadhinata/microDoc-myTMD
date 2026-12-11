@@ -1,9 +1,12 @@
-package view;
+package view.screen;
+import view.component.Ui;
+import view.render.AssetLoader;
+import view.render.ShadowPainter;
 
-import model.DoctorType;
-import model.InfoCard;
-import model.Virus;
-import model.VirusType;
+import model.type.DoctorType;
+import model.world.InfoCard;
+import model.entity.Virus;
+import model.type.VirusType;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;

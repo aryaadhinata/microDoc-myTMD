@@ -1,7 +1,13 @@
-package view;
+package view.screen;
+import view.component.AchievementTable;
+import view.component.Ui;
+import view.component.UsernameField;
+import view.render.AssetLoader;
+import view.render.ShadowPainter;
+import view.render.XrayBackground;
 
-import model.AchievementRecord;
-import model.HomeScene;
+import model.persistence.AchievementRecord;
+import model.world.HomeScene;
 
 import java.awt.Color;
 import java.awt.Font;

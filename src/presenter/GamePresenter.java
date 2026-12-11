@@ -1,20 +1,20 @@
 package presenter;
 
-import model.AchievementRepository;
-import model.AchievementStoreException;
-import model.Doctor;
-import model.DoctorType;
-import model.Effect;
-import model.Entity;
-import model.GameOverCause;
-import model.GameState;
-import model.GameWorld;
-import model.Impact;
-import model.InfoCard;
-import model.SoundCue;
-import model.Username;
-import model.Virus;
-import model.WaveManager;
+import model.persistence.AchievementRepository;
+import model.persistence.AchievementStoreException;
+import model.entity.Doctor;
+import model.type.DoctorType;
+import model.entity.Effect;
+import model.entity.Entity;
+import model.type.GameOverCause;
+import model.type.GameState;
+import model.world.GameWorld;
+import model.entity.Impact;
+import model.world.InfoCard;
+import model.type.SoundCue;
+import model.persistence.Username;
+import model.entity.Virus;
+import model.world.WaveManager;
 import view.GameView;
 
 import java.util.ArrayList;

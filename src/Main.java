@@ -5,15 +5,15 @@
  * Aamiin.
  */
 
-import model.DbConfig;
-import model.GameWorld;
-import model.MysqlAchievementRepository;
-import model.WaveManager;
+import model.persistence.DbConfig;
+import model.world.GameWorld;
+import model.persistence.MysqlAchievementRepository;
+import model.world.WaveManager;
 import presenter.GamePresenter;
-import view.AssetLoader;
+import view.render.AssetLoader;
 import view.GamePanel;
 import view.MainFrame;
-import view.SoundPlayer;
+import view.audio.SoundPlayer;
 
 import javax.swing.SwingUtilities;
 

@@ -1,4 +1,4 @@
-package model;
+package model.persistence;
 
 /**
  * Penyimpanan achievement gagal dihubungi atau dijalankan (mis. basis data mati).

@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /**
  * Pengali kekuatan musuh pada satu stage dan wave. Semua nilai 1.0 berarti

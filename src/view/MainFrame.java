@@ -1,5 +1,7 @@
 package view;
 
+import view.audio.SoundPlayer;
+
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
 import javax.swing.JFrame;

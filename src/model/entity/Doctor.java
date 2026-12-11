@@ -1,4 +1,8 @@
-package model;
+package model.entity;
+import model.type.Direction;
+import model.type.DoctorType;
+import model.world.Arena;
+import model.world.GameWorld;
 
 import java.util.Random;
 

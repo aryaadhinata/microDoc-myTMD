@@ -1,6 +1,6 @@
-package view;
+package view.render;
 
-import model.VirusType;
+import model.type.VirusType;
 
 import java.awt.AlphaComposite;
 import java.awt.Composite;
@@ -11,9 +11,9 @@ import java.awt.Graphics2D;
  * berpusat di (16,16), jadi gambar digeser agar pusat elips jatuh di titik yang
  * diinginkan, dihitung dari tepi atas frame sprite 32x32.
  */
-final class ShadowPainter {
+public final class ShadowPainter {
     /** Ukuran sprite di layar (piksel). */
-    static final int SPRITE = 96;
+    public static final int SPRITE = 96;
     /** Piksel layar per piksel sprite (frame 32x32 digambar 96x96). */
     static final double UNIT = SPRITE / 32.0;
     /**
@@ -39,7 +39,7 @@ final class ShadowPainter {
      * @param scale skala sprite
      * @param opacity pengali opasitas (0-1)
      */
-    static void drawDoctor(Graphics2D g, AssetLoader assets, int spriteX, int spriteY,
+    public static void drawDoctor(Graphics2D g, AssetLoader assets, int spriteX, int spriteY,
                            double scale, float opacity) {
         draw(g, assets, DOCTOR_WIDTH, DOCTOR_Y, spriteX, spriteY, scale, opacity);
     }
@@ -51,7 +51,7 @@ final class ShadowPainter {
      * @param scale skala sprite
      * @param opacity pengali opasitas (0-1)
      */
-    static void drawVirus(Graphics2D g, AssetLoader assets, VirusType type, int spriteX,
+    public static void drawVirus(Graphics2D g, AssetLoader assets, VirusType type, int spriteX,
                           int spriteY, double scale, float opacity) {
         draw(g, assets, assets.virusShadowWidth(type), VIRUS_Y, spriteX, spriteY, scale, opacity);
     }

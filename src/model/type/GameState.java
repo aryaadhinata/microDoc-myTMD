@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /**
  * Tahap alur permainan yang dikelola presenter. Model dan view membaca state ini untuk menentukan

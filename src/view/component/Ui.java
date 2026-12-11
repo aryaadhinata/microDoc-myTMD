@@ -1,4 +1,4 @@
-package view;
+package view.component;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -15,21 +15,21 @@ import java.util.List;
  * state; semua metode hanya menggambar ke {@link Graphics2D} yang diberikan, dipanggil dari
  * Event Dispatch Thread saat painting.
  */
-final class Ui {
+public final class Ui {
     /** Warna isi kotak menu. */
     static final Color PANEL = new Color(32, 36, 52);
     /** Warna aksen: bingkai kotak, judul, dan sorotan tombol saat disentuh kursor. */
-    static final Color GOLD = new Color(255, 214, 80);
+    public static final Color GOLD = new Color(255, 214, 80);
     /** Warna isi tombol dalam keadaan biasa. */
-    static final Color BUTTON = new Color(70, 80, 115);
+    public static final Color BUTTON = new Color(70, 80, 115);
     /** Warna isi tombol saat kursor berada di atasnya. */
-    static final Color BUTTON_HOVER = new Color(100, 112, 160);
+    public static final Color BUTTON_HOVER = new Color(100, 112, 160);
 
     private Ui() {
     }
 
     /** Kotak menu berisi {@link #PANEL} dengan bingkai emas setebal 4 piksel di luar {@code box}. */
-    static void drawBox(Graphics2D g, Rectangle box) {
+    public static void drawBox(Graphics2D g, Rectangle box) {
         g.setColor(GOLD);
         g.fillRect(box.x - 4, box.y - 4, box.width + 8, box.height + 8);
         g.setColor(PANEL);
@@ -37,7 +37,7 @@ final class Ui {
     }
 
     /** Balok kecil berbingkai emas dengan isi {@code fill}. */
-    static void drawBox(Graphics2D g, Rectangle box, Color fill) {
+    public static void drawBox(Graphics2D g, Rectangle box, Color fill) {
         g.setColor(GOLD);
         g.fillRect(box.x - 3, box.y - 3, box.width + 6, box.height + 6);
         g.setColor(fill);
@@ -48,7 +48,7 @@ final class Ui {
      * Tombol dengan label di tengah. Bingkai berubah emas dan isi terang bila {@code hover}
      * berada di dalam {@code r}; {@code hover} null berarti kursor di luar tampilan.
      */
-    static void drawButton(Graphics2D g, Font font, Rectangle r, String label, Point hover) {
+    public static void drawButton(Graphics2D g, Font font, Rectangle r, String label, Point hover) {
         boolean over = hover != null && r.contains(hover);
         g.setColor(over ? GOLD : new Color(20, 22, 32));
         g.fillRect(r.x - 3, r.y - 3, r.width + 6, r.height + 6);
@@ -62,7 +62,7 @@ final class Ui {
     }
 
     /** Teks di tengah lebar {@code width}; memakai font yang sedang aktif di {@code g}. */
-    static void drawCentered(Graphics2D g, int width, String text, int y) {
+    public static void drawCentered(Graphics2D g, int width, String text, int y) {
         g.drawString(text, (width - g.getFontMetrics().stringWidth(text)) / 2, y);
     }
 
@@ -73,7 +73,7 @@ final class Ui {
      *
      * @return posisi y baseline untuk teks berikutnya (setelah baris terakhir)
      */
-    static int drawWrapped(Graphics2D g, String bullet, String text, int x, int y, int maxWidth) {
+    public static int drawWrapped(Graphics2D g, String bullet, String text, int x, int y, int maxWidth) {
         FontMetrics fm = g.getFontMetrics();
         int lineHeight = fm.getHeight() + 5;
         int indent = fm.stringWidth(bullet);

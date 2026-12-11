@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /**
  * Tiga tingkat dokter, urut sesuai sprite sheet Doctor_ver1 sampai ver3.

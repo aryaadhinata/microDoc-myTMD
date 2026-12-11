@@ -1,6 +1,8 @@
-package view;
+package view.screen;
+import view.component.Ui;
+import view.render.AssetLoader;
 
-import model.GameOverCause;
+import model.type.GameOverCause;
 
 import java.awt.Color;
 import java.awt.Font;

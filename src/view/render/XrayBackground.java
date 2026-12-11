@@ -1,4 +1,4 @@
-package view;
+package view.render;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;
@@ -13,7 +13,7 @@ import java.awt.image.BufferedImage;
  * Latar layar utama: background Stage 1 (kulit) dan Stage 2 (tulang) ditumpuk
  * seperti hasil rontgen, lalu dikaburkan. Lapisan dibangun sekali di konstruktor.
  */
-class XrayBackground {
+public class XrayBackground {
     /** Lapisan dihitung pada resolusi kecil agar kabur dan murah. */
     private static final int DOWNSCALE = 4;
     /** Margin lapisan agar pergeseran tidak membuka tepi kosong. */
@@ -34,7 +34,7 @@ class XrayBackground {
      * Membangun kedua lapisan dan vinyet untuk layar berukuran {@code width} x {@code height}
      * piksel.
      */
-    XrayBackground(AssetLoader assets, int width, int height) {
+    public XrayBackground(AssetLoader assets, int width, int height) {
         this.width = width;
         this.height = height;
         // Kulit: garis dan bayangan otot menjadi terang. Tulang: bagian putih menjadi terang.
@@ -48,7 +48,7 @@ class XrayBackground {
      *
      * @param frame penghitung frame animasi (60 per detik)
      */
-    void draw(Graphics2D g, long frame) {
+    public void draw(Graphics2D g, long frame) {
         g.setPaint(new GradientPaint(0, 0, new Color(4, 12, 26), 0, height, new Color(8, 24, 44)));
         g.fillRect(0, 0, width, height);
 

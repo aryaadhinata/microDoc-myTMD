@@ -1,4 +1,4 @@
-package model;
+package model.persistence;
 
 /**
  * Satu baris tabel {@code tachievement}: rekap akumulasi seorang pemain dari semua permainannya.

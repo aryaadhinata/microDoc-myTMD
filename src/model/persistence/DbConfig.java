@@ -1,4 +1,4 @@
-package model;
+package model.persistence;
 
 /**
  * Pengaturan koneksi JDBC ke MySQL/MariaDB. Nilai bawaan cocok dengan XAMPP

@@ -1,4 +1,4 @@
-package model;
+package model.entity;
 
 /**
  * Jejak yang ditinggalkan musuh di peta. Muncul bertahap mengikuti tiga frame

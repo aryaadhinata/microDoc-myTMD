@@ -1,8 +1,8 @@
 package view;
 
-import model.AchievementRecord;
-import model.GameOverCause;
-import model.SoundCue;
+import model.persistence.AchievementRecord;
+import model.type.GameOverCause;
+import model.type.SoundCue;
 
 import java.util.List;
 

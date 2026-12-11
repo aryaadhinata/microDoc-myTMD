@@ -1,4 +1,4 @@
-package model;
+package model.persistence;
 
 /** Aturan username pemain di tabel tachievement. */
 public final class Username {

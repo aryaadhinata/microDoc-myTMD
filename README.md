@@ -184,6 +184,8 @@ Proyek memakai pola **Model-View-Presenter** dengan batas yang tegas.
 | **View** (`view`) | Menggambar, suara, dan meneruskan input | Tidak berisi aturan game |
 | **Presenter** (`presenter`) | Game loop 60 FPS dan orkestrasi model dengan view | Bicara ke view lewat `GameView` |
 
+Tiap lapisan dibagi lagi menjadi sub-paket menurut perannya (lihat [Struktur proyek](#struktur-proyek)).
+
 Beberapa keputusan desain:
 
 - **Game loop** berjalan di thread daemon pada 60 FPS. Akses ke `GameWorld` dikunci dengan `synchronized (world)`, baik dari loop maupun dari thread Swing.
@@ -196,14 +198,24 @@ Beberapa keputusan desain:
 ```
 .
 ├── src/
-│   ├── Main.java            Titik masuk aplikasi
-│   ├── model/               Data dan aturan game, repositori skor
-│   ├── view/                Tampilan Swing, aset, suara, input
-│   ├── presenter/           Game loop dan alur permainan
-│   ├── assets/              Sprite, latar, suara, font
-│   └── lib/                 MySQL Connector/J
-├── aset/                    File sumber Aseprite
-└── docs/screenshots/        Tangkapan layar untuk README
+│   ├── Main.java                 Titik masuk aplikasi
+│   ├── model/
+│   │   ├── entity/               Entity, Doctor, Virus, Impact, Effect
+│   │   ├── type/                 DoctorType, VirusType, EnemyScale, Direction,
+│   │   │                         GameState, GameOverCause, SoundCue
+│   │   ├── world/                GameWorld, WaveManager, Arena, HomeScene, Tutorial, InfoCard
+│   │   └── persistence/          Repositori Achievement, koneksi JDBC, DbConfig, Username
+│   ├── view/
+│   │   ├── GamePanel, GameView, MainFrame
+│   │   ├── screen/               Layar utama, bantuan dan kredit, menu jeda, layar akhir, banner
+│   │   ├── component/            Tabel Achievement, kolom username, utilitas UI
+│   │   ├── render/               AssetLoader, ShadowPainter, XrayBackground
+│   │   └── audio/                SoundPlayer
+│   ├── presenter/                GamePresenter (game loop), ClickResult
+│   ├── assets/                   Sprite, latar, suara, font
+│   └── lib/                      MySQL Connector/J
+├── aset/                         File sumber Aseprite
+└── docs/screenshots/             Tangkapan layar untuk README
 ```
 
 ## Pengujian

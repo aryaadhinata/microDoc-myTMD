@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /**
  * Penyebab kalah, dipakai layar Game Over untuk memilih pesan. Presenter menentukannya saat

@@ -1,4 +1,8 @@
-package model;
+package model.entity;
+import model.type.EnemyScale;
+import model.type.VirusType;
+import model.world.Arena;
+import model.world.GameWorld;
 
 import java.util.Random;
 

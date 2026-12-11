@@ -1,4 +1,6 @@
-package model;
+package model.world;
+import model.type.DoctorType;
+import model.type.VirusType;
 
 import java.util.ArrayList;
 import java.util.Collections;

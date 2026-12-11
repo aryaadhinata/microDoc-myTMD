@@ -1,4 +1,6 @@
-package model;
+package model.world;
+import model.entity.Virus;
+import model.type.DoctorType;
 
 /**
  * Kartu info yang menghentikan game. Isinya dibaca View dari model, jadi angka

@@ -1,6 +1,7 @@
-package view;
+package view.audio;
+import view.render.AssetLoader;
 
-import model.SoundCue;
+import model.type.SoundCue;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;

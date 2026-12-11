@@ -1,4 +1,9 @@
-package model;
+package model.world;
+import model.entity.Doctor;
+import model.entity.Entity;
+import model.entity.Virus;
+import model.type.EnemyScale;
+import model.type.VirusType;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

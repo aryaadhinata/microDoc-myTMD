@@ -1,4 +1,6 @@
-package view;
+package view.screen;
+import view.component.Ui;
+import view.render.AssetLoader;
 
 import java.awt.Color;
 import java.awt.Font;

@@ -1,8 +1,8 @@
-package view;
+package view.render;
 
-import model.DoctorType;
-import model.GameWorld;
-import model.VirusType;
+import model.type.DoctorType;
+import model.world.GameWorld;
+import model.type.VirusType;
 
 import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
@@ -92,7 +92,7 @@ public class AssetLoader {
     }
 
     /** Cari di classpath dulu, lalu folder src/assets (bila dijalankan dari root proyek). */
-    static URL resource(String path) {
+    public static URL resource(String path) {
         URL url = AssetLoader.class.getResource("/assets/" + path);
         if (url != null) {
             return url;

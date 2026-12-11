@@ -1,4 +1,5 @@
-package view;
+package view.screen;
+import view.render.AssetLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;

@@ -1,4 +1,11 @@
-package model;
+package model.world;
+import model.entity.Doctor;
+import model.entity.Effect;
+import model.entity.Entity;
+import model.entity.Impact;
+import model.entity.Virus;
+import model.type.DoctorType;
+import model.type.GameState;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;

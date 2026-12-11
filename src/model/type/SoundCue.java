@@ -1,4 +1,4 @@
-package model;
+package model.type;
 
 /** Peristiwa yang perlu diberi suara. Presenter yang memicunya, View yang memutar. */
 public enum SoundCue {
