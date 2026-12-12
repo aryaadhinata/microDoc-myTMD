@@ -24,16 +24,27 @@ public enum VirusType {
             "Condong memberi damage daripada membuat impact",
             140, 0.35, 3, 45, 480, 2.0, true, 0.86f);
 
+    /** Nama yang tampil di kartu info. */
     private final String displayName;
+    /** Deskripsi singkat untuk kartu info. */
     private final String description;
+    /** Perilaku musuh untuk kartu info. */
     private final String habit;
+    /** HP dasar pada stage 1 wave 1, sebelum dikali {@link EnemyScale}. */
     private final int baseHp;
+    /** Kecepatan dasar, piksel per frame. */
     private final double speed;
+    /** Damage dasar per serangan ke dokter. */
     private final int damage;
+    /** Achievement yang didapat pemain saat musuh ini kalah. */
     private final int achievementReward;
+    /** Jeda antarimpact dasar, dalam frame (60 frame = 1 detik). */
     private final int impactInterval;
+    /** Pengali jarak kejar; dikali jarak dasar dan agresi wave. */
     private final double chaseFactor;
+    /** True bila tetap memburu dokter walau ada dokter lain yang sibuk. */
     private final boolean relentless;
+    /** Pitch dasar suara impact. */
     private final float impactPitch;
 
     VirusType(String displayName, String description, String habit, int baseHp,
@@ -52,10 +63,12 @@ public enum VirusType {
         this.impactPitch = impactPitch;
     }
 
+    /** Nama yang tampil di kartu info. */
     public String getDisplayName() {
         return displayName;
     }
 
+    /** Deskripsi singkat yang tampil di kartu info. */
     public String getDescription() {
         return description;
     }
@@ -65,22 +78,27 @@ public enum VirusType {
         return habit;
     }
 
+    /** HP dasar pada stage 1 wave 1. */
     public int getBaseHp() {
         return baseHp;
     }
 
+    /** Kecepatan dasar, piksel per frame. */
     public double getSpeed() {
         return speed;
     }
 
+    /** Damage dasar per serangan ke dokter. */
     public int getDamage() {
         return damage;
     }
 
+    /** Achievement yang didapat saat musuh ini kalah. */
     public int getAchievementReward() {
         return achievementReward;
     }
 
+    /** Jeda antarimpact dasar, dalam frame. */
     public int getImpactInterval() {
         return impactInterval;
     }

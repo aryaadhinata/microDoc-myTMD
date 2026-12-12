@@ -10,7 +10,9 @@ import java.util.Random;
  * wajib {@code synchronized (world)}.
  */
 public class GameWorld {
+    /** Jumlah stage; menyelesaikan stage terakhir memunculkan layar selesai. */
     public static final int MAX_STAGE = 2;
+    /** Jumlah dokter Tipe 1 di awal permainan baru. */
     public static final int INITIAL_DOCTORS = 3;
     /** Game over bila jumlah impact di peta mencapai angka ini. */
     public static final int IMPACT_LIMIT = 15;
@@ -27,31 +29,60 @@ public class GameWorld {
     /** Tambahan area klik di sekeliling dokter. */
     private static final int DOCTOR_CLICK_MARGIN = 12;
 
+    /**
+     * Dokter yang masih ada di arena, termasuk yang baru tumbang dan menunggu dibersihkan
+     * presenter.
+     */
     private final List<Doctor> doctors = new ArrayList<>();
+    /** Musuh yang ada di arena. */
     private final List<Virus> viruses = new ArrayList<>();
+    /** Impact yang ada di peta; batasnya {@link #IMPACT_LIMIT}. */
     private final List<Impact> impacts = new ArrayList<>();
+    /** Efek visual sesaat (pop-up muncul dan sejenisnya). */
     private final List<Effect> effects = new ArrayList<>();
+    /** Sumber acak bersama; bisa diberi benih agar simulasi dapat diulang. */
     private final Random random;
+    /**
+     * Mata uang Achievement saat ini: bertambah dari musuh yang kalah, berkurang saat membuat
+     * atau upgrade dokter.
+     */
     private int achievementScore;
     /** Musuh yang dilumpuhkan dan titik api (impact) yang dipadamkan; disimpan ke tabel tachievement. */
     private int destroyerCount;
+    /** Jumlah impact yang dipadamkan. */
     private int fireCount;
+    /**
+     * True bila dalam permainan ini pernah ada dokter yang di-upgrade ke Tipe 3; menentukan pesan
+     * Game Over.
+     */
     private boolean type3Reached;
+    /** Username pemain; tidak ikut direset oleh {@link #restart}. */
     private String playerName = "";
+    /** Nomor stage berjalan, mulai dari 1. */
     private int currentStage = 1;
+    /** Tahap alur permainan saat ini. */
     private GameState state = GameState.MENU;
+    /** Animasi layar utama. */
     private final HomeScene homeScene = new HomeScene();
+    /** Dokter yang dipilih untuk di-upgrade, atau null. */
     private Doctor selectedDoctor;
+    /** Frame yang sudah berlalu pada animasi pembuka stage. */
     private int introAge;
+    /** Frame yang sudah berlalu pada banner wave; -1 bila banner tidak tampil. */
     private int waveBannerAge = -1;
+    /** Catatan penjelasan yang sudah pernah tampil. */
     private final Tutorial tutorial = new Tutorial();
+    /** Kartu info yang sedang tampil, atau null. */
     private InfoCard infoCard;
+    /** Frame sejak kartu info tampil; dipakai untuk kunci penutupan. */
     private int infoAge;
 
+    /** Dunia permainan dengan sumber acak baru. */
     public GameWorld() {
         this(new Random());
     }
 
+    /** Dunia permainan dengan sumber acak yang diberikan, berisi tiga dokter awal. */
     public GameWorld(Random random) {
         this.random = random;
         setupInitialDoctors();
@@ -90,6 +121,9 @@ public class GameWorld {
         setupInitialDoctors();
     }
 
+    /**
+     * Membersihkan musuh, impact, efek, dan pilihan dokter, lalu masuk ke animasi pembuka stage.
+     */
     private void clearArena() {
         state = GameState.INTRO;
         introAge = 0;
@@ -138,6 +172,7 @@ public class GameWorld {
         return virus != null ? virus : findAt(impacts, x, y);
     }
 
+    /** Entitas terdekat dari titik klik dalam {@code CLICK_RADIUS}, atau null. */
     private Entity findAt(List<? extends Entity> entities, int x, int y) {
         Entity best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -238,6 +273,7 @@ public class GameWorld {
         selectedDoctor = doctor;
     }
 
+    /** Dokter yang dipilih untuk di-upgrade, atau null. */
     public Doctor getSelectedDoctor() {
         return selectedDoctor;
     }
@@ -260,6 +296,10 @@ public class GameWorld {
                 && achievementScore >= target.getCost();
     }
 
+    /**
+     * Meng-upgrade dokter terpilih ke {@code target}: memotong skor dan memulihkan HP.
+     * @return true bila upgrade terjadi
+     */
     public boolean upgradeSelected(DoctorType target) {
         if (!canUpgradeSelected(target)) {
             return false;
@@ -298,6 +338,7 @@ public class GameWorld {
 
     // ---------------- Kartu info dan slow-mo ----------------
 
+    /** Catatan penjelasan yang sudah pernah tampil. */
     public Tutorial getTutorial() {
         return tutorial;
     }
@@ -314,6 +355,7 @@ public class GameWorld {
         infoAge++;
     }
 
+    /** True bila kartu sudah boleh ditutup (lewat {@link #INFO_LOCK_FRAMES}). */
     public boolean canDismissInfo() {
         return state == GameState.INFO && infoAge >= INFO_LOCK_FRAMES;
     }
@@ -359,14 +401,17 @@ public class GameWorld {
         }
     }
 
+    /** Frame yang sudah berlalu pada animasi pembuka stage. */
     public int getIntroAge() {
         return introAge;
     }
 
+    /** Memulai banner "Wave n/3". */
     public void startWaveBanner() {
         waveBannerAge = 0;
     }
 
+    /** Maju satu frame pada banner wave; banner hilang setelah {@link #WAVE_BANNER_FRAMES}. */
     public void tickWaveBanner() {
         if (waveBannerAge >= 0 && ++waveBannerAge >= WAVE_BANNER_FRAMES) {
             waveBannerAge = -1;
@@ -393,26 +438,32 @@ public class GameWorld {
         return true;
     }
 
+    /** True bila jumlah impact sudah mencapai {@link #IMPACT_LIMIT}. */
     public boolean isImpactLimitReached() {
         return impacts.size() >= IMPACT_LIMIT;
     }
 
+    /** Menambah (atau, bila negatif, mengurangi) Achievement. */
     public void addAchievement(int points) {
         achievementScore += points;
     }
 
+    /** Mencatat satu musuh yang dilumpuhkan. */
     public void addDestroyer() {
         destroyerCount++;
     }
 
+    /** Mencatat {@code count} impact yang dipadamkan. */
     public void addFire(int count) {
         fireCount += count;
     }
 
+    /** Jumlah musuh yang dilumpuhkan dalam permainan ini. */
     public int getDestroyerCount() {
         return destroyerCount;
     }
 
+    /** Jumlah impact yang dipadamkan dalam permainan ini. */
     public int getFireCount() {
         return fireCount;
     }
@@ -422,42 +473,52 @@ public class GameWorld {
         return playerName;
     }
 
+    /** Mengatur username pemain. */
     public void setPlayerName(String name) {
         this.playerName = name;
     }
 
+    /** Daftar dokter (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
     public List<Doctor> getDoctors() {
         return doctors;
     }
 
+    /** Daftar musuh (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
     public List<Virus> getViruses() {
         return viruses;
     }
 
+    /** Daftar impact (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
     public List<Impact> getImpacts() {
         return impacts;
     }
 
+    /** Sumber acak bersama. */
     public Random getRandom() {
         return random;
     }
 
+    /** Daftar efek visual (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
     public List<Effect> getEffects() {
         return effects;
     }
 
+    /** Achievement saat ini. */
     public int getAchievementScore() {
         return achievementScore;
     }
 
+    /** Nomor stage berjalan, mulai dari 1. */
     public int getCurrentStage() {
         return currentStage;
     }
 
+    /** Tahap alur permainan saat ini. */
     public GameState getState() {
         return state;
     }
 
+    /** Mengganti tahap alur permainan. */
     public void setState(GameState state) {
         this.state = state;
     }

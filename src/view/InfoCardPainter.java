@@ -19,17 +19,24 @@ import java.util.Locale;
  * dan profil musuh baru. Hanya menggambar; angkanya dibaca dari model.
  */
 public class InfoCardPainter {
+    /** Warna judul dan cincin sorot musuh. */
     private static final Color RED = new Color(235, 70, 70);
+    /** Ukuran sprite saat digambar, dalam piksel. */
     private static final int SPRITE = ShadowPainter.SPRITE;
 
     private final AssetLoader assets;
     private final int width;
     private final int height;
+    /** Font judul kartu. */
     private final Font titleFont;
+    /** Font sub-judul dan nama. */
     private final Font headFont;
+    /** Font angka dan isi kartu. */
     private final Font bodyFont;
+    /** Font keterangan kecil. */
     private final Font smallFont;
 
+    /** Pelukis kartu untuk layar berukuran {@code width} x {@code height} piksel. */
     public InfoCardPainter(AssetLoader assets, int width, int height) {
         this.assets = assets;
         this.width = width;
@@ -41,6 +48,8 @@ public class InfoCardPainter {
     }
 
     /**
+     * Menggambar kartu {@code card} di atas lapisan gelap.
+     *
      * @param arenaTop     batas atas arena di layar (untuk menyorot musuh)
      * @param canDismiss   true bila kartu sudah boleh ditutup (petunjuk ditampilkan)
      */
@@ -56,6 +65,7 @@ public class InfoCardPainter {
 
     // ---------------- Dokter ----------------
 
+    /** Kartu kekuatan ketiga tipe dokter: damage, HP, kecepatan, dan biaya. */
     private void drawDoctors(Graphics2D g, boolean canDismiss) {
         Rectangle box = centeredBox(860, 450);
         Ui.drawBox(g, box);
@@ -86,6 +96,7 @@ public class InfoCardPainter {
         drawContinueHint(g, box, canDismiss);
     }
 
+    /** Ringkasan damage, HP, dan kecepatan satu tipe dokter dalam satu baris. */
     private static String stats(DoctorType type) {
         return String.format(Locale.ROOT, "Damage %d   HP %d   Kecepatan %.1f",
                 type.getDamage(), type.getMaxHp(), type.getSpeed());
@@ -93,6 +104,7 @@ public class InfoCardPainter {
 
     // ---------------- Hasil upgrade ----------------
 
+    /** Kartu hasil upgrade: nilai sebelum dan sesudah. */
     private void drawUpgradeResult(Graphics2D g, DoctorType now, boolean canDismiss) {
         DoctorType before = now.previous();
         Rectangle box = centeredBox(760, 340);
@@ -120,6 +132,7 @@ public class InfoCardPainter {
 
     // ---------------- Musuh ----------------
 
+    /** Kartu pengenalan musuh baru; diletakkan di sisi layar yang jauh dari musuhnya. */
     private void drawEnemy(Graphics2D g, Virus virus, int arenaTop, boolean canDismiss) {
         VirusType type = virus.getType();
         highlight(g, virus, arenaTop);
@@ -173,6 +186,7 @@ public class InfoCardPainter {
 
     // ---------------- Umum ----------------
 
+    /** Kotak berukuran {@code w} x {@code h} di tengah layar. */
     private Rectangle centeredBox(int w, int h) {
         return new Rectangle((width - w) / 2, (height - h) / 2, w, h);
     }

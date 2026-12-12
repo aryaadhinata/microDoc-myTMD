@@ -2,6 +2,7 @@ package model;
 
 /** Aturan username pemain di tabel tachievement. */
 public final class Username {
+    /** Panjang maksimum username di game, dalam karakter. Kolom basis data lebih longgar (50). */
     public static final int MAX_LENGTH = 20;
 
     private Username() { }

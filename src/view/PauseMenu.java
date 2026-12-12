@@ -8,28 +8,38 @@ import java.awt.Rectangle;
 
 /** Menu jeda dan layar bantuan. Hanya menggambar dan membaca klik; tanpa logika game. */
 public class PauseMenu {
+    /** Aksi yang diminta pemain lewat menu jeda; {@code NONE} bila klik tidak mengenai tombol. */
     public enum Action { NONE, RESUME, VOLUME_DOWN, VOLUME_UP, MAIN_MENU, QUIT }
 
+    /** Tampilan yang sedang terbuka: menu jeda atau layar bantuan. */
     private enum Screen { MENU, HELP }
 
+    /** Ukuran, jarak, dan posisi tombol, dalam piksel. */
     private static final int BUTTON_WIDTH = 340;
     private static final int BUTTON_HEIGHT = 44;
     private static final int BUTTON_GAP = 10;
     /** Baris: Lanjutkan, Bantuan, Volume, Menu Utama, Keluar. */
     private static final int BUTTON_COUNT = 5;
+    /** Indeks baris yang berisi pengatur volume. */
     private static final int VOLUME_ROW = 2;
+    /** Lebar tombol - dan + di baris volume. */
     private static final int VOLUME_BUTTON = 56;
+    /** Tepi atas kotak menu, dalam piksel. */
     private static final int BOX_TOP = 100;
+    /** Tepi atas tombol pertama, dalam piksel. */
     private static final int BUTTONS_TOP = 200;
 
     private final int width;
     private final int height;
+    /** Layar bantuan yang ditampilkan dari menu ini. */
     private final InfoScreen help;
     private final Font titleFont;
     private final Font buttonFont;
     private final Font hintFont;
+    /** Tampilan yang sedang terbuka. */
     private Screen screen = Screen.MENU;
 
+    /** Menu jeda untuk layar berukuran {@code width} x {@code height} piksel. */
     public PauseMenu(AssetLoader assets, int width, int height) {
         this.width = width;
         this.height = height;
@@ -53,6 +63,10 @@ public class PauseMenu {
         return false;
     }
 
+    /**
+     * Memproses klik.
+     * @return aksi yang diminta; {@code NONE} bila klik hanya mengganti tampilan atau meleset
+     */
     public Action click(Point p) {
         if (screen == Screen.HELP) {
             if (help.click(p)) {
@@ -76,6 +90,11 @@ public class PauseMenu {
         return Action.NONE;
     }
 
+    /**
+     * Menggambar menu jeda (atau bantuan) di atas lapisan gelap.
+     * @param hover posisi kursor untuk efek sorot, atau null
+     * @param volume volume utama 0.0-1.0
+     */
     public void draw(Graphics2D g, Point hover, double volume) {
         g.setColor(new Color(0, 0, 0, 190));
         g.fillRect(0, 0, width, height);
@@ -86,6 +105,7 @@ public class PauseMenu {
         }
     }
 
+    /** Menggambar kotak menu: judul, tombol, dan pengatur volume. */
     private void drawMenu(Graphics2D g, Point hover, double volume) {
         Rectangle box = new Rectangle(width / 2 - 250, BOX_TOP, 500, 426);
         Ui.drawBox(g, box);
@@ -111,16 +131,19 @@ public class PauseMenu {
         Ui.drawCentered(g, width, "Esc untuk melanjutkan", box.y + box.height - 18);
     }
 
+    /** Tombol - di sisi kiri baris volume. */
     private Rectangle volumeDown() {
         Rectangle row = button(VOLUME_ROW);
         return new Rectangle(row.x, row.y, VOLUME_BUTTON, row.height);
     }
 
+    /** Tombol + di sisi kanan baris volume. */
     private Rectangle volumeUp() {
         Rectangle row = button(VOLUME_ROW);
         return new Rectangle(row.x + row.width - VOLUME_BUTTON, row.y, VOLUME_BUTTON, row.height);
     }
 
+    /** Area tombol baris ke-{@code index}, dihitung dari 0. */
     private Rectangle button(int index) {
         return new Rectangle((width - BUTTON_WIDTH) / 2,
                 BUTTONS_TOP + index * (BUTTON_HEIGHT + BUTTON_GAP), BUTTON_WIDTH, BUTTON_HEIGHT);

@@ -5,11 +5,16 @@ package model;
  * impact.png, dan hilang setelah tiga kali diserang (satu frame per serangan).
  */
 public class Impact extends Entity {
+    /**
+     * Panjang sisi sprite impact, dalam piksel (satu unit sama dengan satu piksel sprite asli).
+     */
     public static final int SIZE = 56;
+    /** Jumlah serangan dokter yang diperlukan sampai impact hilang. */
     public static final int HITS_TO_REMOVE = 3;
     /** Lama tiap frame saat impact sedang muncul. */
     private static final int GROW_FRAMES = 45;
 
+    /** Membuat impact baru dengan pusat di koordinat arena yang diberikan. */
     public Impact(double centerX, double centerY) {
         super(centerX, centerY, SIZE, SIZE, HITS_TO_REMOVE);
     }

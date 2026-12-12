@@ -23,10 +23,17 @@ class XrayBackground {
 
     private final int width;
     private final int height;
+    /** Lapisan kulit (Stage 1) berwarna biru, sudah dikaburkan. */
     private final BufferedImage skin;
+    /** Lapisan tulang (Stage 2) berwarna cyan terang, sudah dikaburkan. */
     private final BufferedImage bones;
+    /** Pinggiran gelap yang digambar paling atas. */
     private final BufferedImage vignette;
 
+    /**
+     * Membangun kedua lapisan dan vinyet untuk layar berukuran {@code width} x {@code height}
+     * piksel.
+     */
     XrayBackground(AssetLoader assets, int width, int height) {
         this.width = width;
         this.height = height;
@@ -36,7 +43,11 @@ class XrayBackground {
         this.vignette = vignette();
     }
 
-    /** @param frame penghitung frame animasi (60 per detik) */
+    /**
+     * Menggambar latar: gradasi, dua lapisan rontgen yang bergeser pelan, garis pindai, dan vinyet.
+     *
+     * @param frame penghitung frame animasi (60 per detik)
+     */
     void draw(Graphics2D g, long frame) {
         g.setPaint(new GradientPaint(0, 0, new Color(4, 12, 26), 0, height, new Color(8, 24, 44)));
         g.fillRect(0, 0, width, height);
@@ -61,6 +72,10 @@ class XrayBackground {
         g.drawImage(vignette, 0, 0, null);
     }
 
+    /**
+     * Menggambar {@code layer} bergeser {@code dx}/{@code dy} piksel dengan opasitas {@code
+     * alpha} (dijepit ke 0-1).
+     */
     private void drawLayer(Graphics2D g, BufferedImage layer, int dx, int dy, float alpha) {
         java.awt.Composite old = g.getComposite();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,

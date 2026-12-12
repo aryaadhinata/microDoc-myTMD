@@ -16,22 +16,34 @@ import java.util.List;
  * ("SELAMAT!") dan Game Over (pesan sesuai penyebab kalah).
  */
 public class EndBox {
+    /** Pilihan di kotak akhir; {@code NONE} bila klik tidak mengenai tombol. */
     public enum Action { NONE, RESTART, MAIN_MENU, QUIT }
 
+    /** Judul layar selesai. */
     public static final String COMPLETE_TITLE = "SELAMAT!";
+    /** Pesan layar selesai. */
     public static final String COMPLETE_MESSAGE = "Selamat kamu sudah menyelesaikan game ini";
+    /** Judul layar Game Over. */
     public static final String GAME_OVER_TITLE = "GAME OVER";
 
+    /** Warna judul layar selesai. */
     private static final Color WIN_COLOR = Ui.GOLD;
+    /** Warna judul layar Game Over. */
     private static final Color LOSE_COLOR = new Color(255, 100, 100);
+    /** Label tombol, berurutan dari atas: Ulangi, Menu Utama, Keluar. */
     private static final String[] LABELS = {"Ulangi", "Menu Utama", "Keluar"};
+    /** Ukuran kotak, dalam piksel. */
     private static final int BOX_WIDTH = 820;
     private static final int BOX_HEIGHT = 440;
+    /** Margin kiri dan kanan area pesan di dalam kotak, dalam piksel. */
     private static final int TEXT_MARGIN = 50;
+    /** Jarak antarbaris pesan, dalam piksel. */
     private static final int LINE_HEIGHT = 28;
+    /** Ukuran dan jarak tombol, dalam piksel. */
     private static final int BUTTON_WIDTH = 340;
     private static final int BUTTON_HEIGHT = 52;
     private static final int BUTTON_GAP = 14;
+    /** Jarak tombol pertama dari tepi atas kotak, dalam piksel. */
     private static final int BUTTONS_OFFSET = 200;
 
     private final int width;
@@ -40,6 +52,7 @@ public class EndBox {
     private final Font messageFont;
     private final Font buttonFont;
 
+    /** Kotak akhir untuk layar berukuran {@code width} x {@code height} piksel. */
     public EndBox(AssetLoader assets, int width, int height) {
         this.width = width;
         this.height = height;
@@ -58,6 +71,10 @@ public class EndBox {
         };
     }
 
+    /**
+     * Memproses klik.
+     * @return tombol yang diklik, atau {@code NONE}
+     */
     public Action click(Point p) {
         if (button(0).contains(p)) {
             return Action.RESTART;
@@ -69,14 +86,23 @@ public class EndBox {
         return Action.NONE;
     }
 
+    /**
+     * Menggambar layar selesai.
+     * @param hover posisi kursor untuk efek sorot, atau null
+     */
     public void drawComplete(Graphics2D g, Point hover) {
         draw(g, hover, COMPLETE_TITLE, WIN_COLOR, COMPLETE_MESSAGE);
     }
 
+    /**
+     * Menggambar layar Game Over dengan pesan sesuai {@code cause}.
+     * @param hover posisi kursor untuk efek sorot, atau null
+     */
     public void drawGameOver(Graphics2D g, Point hover, GameOverCause cause) {
         draw(g, hover, GAME_OVER_TITLE, LOSE_COLOR, gameOverMessage(cause));
     }
 
+    /** Menggambar lapisan gelap, kotak, judul, pesan yang dipecah per baris, dan tiga tombol. */
     private void draw(Graphics2D g, Point hover, String title, Color titleColor, String message) {
         g.setColor(new Color(0, 0, 0, 190));
         g.fillRect(0, 0, width, height);
@@ -136,10 +162,12 @@ public class EndBox {
         return lines;
     }
 
+    /** Area kotak, di tengah layar. */
     private Rectangle box() {
         return new Rectangle((width - BOX_WIDTH) / 2, (height - BOX_HEIGHT) / 2, BOX_WIDTH, BOX_HEIGHT);
     }
 
+    /** Area tombol ke-{@code index}, dihitung dari 0. */
     private Rectangle button(int index) {
         Rectangle box = box();
         return new Rectangle((width - BUTTON_WIDTH) / 2,

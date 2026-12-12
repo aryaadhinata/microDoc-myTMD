@@ -21,19 +21,37 @@ import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Memuat seluruh gambar satu kali saat game dimulai. */
+/**
+ * Memuat seluruh gambar dan font satu kali saat game dimulai, lalu menyediakannya ke view. Aset
+ * dicari di classpath ({@code /assets/...}) dan, bila tidak ada, di folder {@code src/assets}
+ * relatif terhadap folder kerja.
+ */
 public class AssetLoader {
+    /** Ukuran satu frame sprite sheet, dalam piksel (kotak 32 x 32). */
     private static final int FRAME = 32;
 
+    /** Frame sprite tiap tipe dokter. */
     private final Map<DoctorType, BufferedImage[]> doctors = new EnumMap<>(DoctorType.class);
+    /** Frame sprite tiap jenis musuh. */
     private final Map<VirusType, BufferedImage[]> viruses = new EnumMap<>(VirusType.class);
+    /** Latar tiap stage; indeks 0 untuk stage 1. */
     private final BufferedImage[] backgrounds = new BufferedImage[GameWorld.MAX_STAGE];
+    /** Frame animasi serangan dokter. */
     private final BufferedImage[] doctorAttack;
+    /** Tiga frame impact: muncul bertahap lalu menyusut saat diserang. */
     private final BufferedImage[] impact;
+    /** Siluet bayangan hitam dengan alpha asli; kelembutan diatur saat digambar. */
     private final BufferedImage shadow;
+    /** Lebar bayangan tiap jenis musuh, dalam piksel layar. */
     private final Map<VirusType, Integer> virusShadowWidth = new EnumMap<>(VirusType.class);
+    /** Font dasar Press Start 2P; ukuran diturunkan lewat {@link #font}. */
     private final Font baseFont;
 
+    /**
+     * Memuat semua aset.
+     * @throws IllegalStateException bila sebuah aset tidak ditemukan
+     * @throws java.io.UncheckedIOException bila sebuah gambar gagal dibaca
+     */
     public AssetLoader() {
         BufferedImage[] ver1 = frames("sprites/doctor/Doctor_ver1.png");
         BufferedImage[] ver2 = frames("sprites/doctor/Doctor_ver2.png");
@@ -90,6 +108,10 @@ public class AssetLoader {
         throw new IllegalStateException("Aset tidak ditemukan: assets/" + path);
     }
 
+    /**
+     * Membaca satu gambar.
+     * @throws java.io.UncheckedIOException bila gagal dibaca
+     */
     private static BufferedImage image(String path) {
         try (InputStream in = resource(path).openStream()) {
             return ImageIO.read(in);
@@ -145,26 +167,32 @@ public class AssetLoader {
         return virusShadowWidth.get(type);
     }
 
+    /** Frame sprite dokter bertipe {@code type}: 0-3 tampak depan, 7-8 langkah ke samping. */
     public BufferedImage[] doctor(DoctorType type) {
         return doctors.get(type);
     }
 
+    /** Frame sprite musuh jenis {@code type}. */
     public BufferedImage[] virus(VirusType type) {
         return viruses.get(type);
     }
 
+    /** Latar stage {@code stage}, dihitung dari 1. */
     public BufferedImage background(int stage) {
         return backgrounds[stage - 1];
     }
 
+    /** Frame animasi serangan dokter. */
     public BufferedImage[] doctorAttack() {
         return doctorAttack;
     }
 
+    /** Tiga frame impact. */
     public BufferedImage[] impact() {
         return impact;
     }
 
+    /** Siluet bayangan untuk digambar di bawah kaki karakter. */
     public BufferedImage shadow() {
         return shadow;
     }

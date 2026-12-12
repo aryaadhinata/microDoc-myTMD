@@ -15,17 +15,33 @@ import java.util.List;
  * Baris yang tidak muat digulir dengan roda mouse atau tombol panah di kanan tabel.
  */
 public class AchievementTable {
+    /** Jumlah baris data yang terlihat sekaligus; sisanya digulir. */
     public static final int VISIBLE_ROWS = 7;
+    /** Tinggi satu baris (dan baris judul), dalam piksel. */
     private static final int ROW_HEIGHT = 30;
+    /** Lebar kolom gulir di kanan tabel, dalam piksel. */
     private static final int SCROLL_WIDTH = 30;
+    /** Judul kolom, urut sesuai {@link #COLUMN_WIDTHS}. */
     private static final String[] HEADERS = {"Username", "Achievement", "Destroyer", "Fire"};
+    /**
+     * Lebar tiap kolom dalam piksel; jumlahnya sama dengan lebar tabel dikurangi {@link
+     * #SCROLL_WIDTH}.
+     */
     private static final int[] COLUMN_WIDTHS = {150, 150, 125, 105};
 
+    /** Area seluruh tabel, termasuk baris judul dan kolom gulir. */
     private final Rectangle bounds;
+    /** Font untuk judul dan isi baris. */
     private final Font font;
+    /**
+     * Salinan isi tabel; {@code volatile} karena diisi dari thread basis data dan dibaca saat
+     * menggambar.
+     */
     private volatile List<AchievementRecord> rows = List.of();
+    /** Indeks baris pertama yang terlihat. */
     private int firstRow;
 
+    /** Tabel pada area {@code bounds} dengan font {@code font}. */
     public AchievementTable(Rectangle bounds, Font font) {
         this.bounds = bounds;
         this.font = font;
@@ -36,10 +52,12 @@ public class AchievementTable {
         rows = List.copyOf(newRows);
     }
 
+    /** Indeks baris pertama yang terlihat. */
     public int getFirstRow() {
         return firstRow;
     }
 
+    /** Jumlah seluruh baris, termasuk yang tidak terlihat. */
     public int getRowCount() {
         return rows.size();
     }
@@ -77,6 +95,10 @@ public class AchievementTable {
         return null;
     }
 
+    /**
+     * Menggambar judul, baris yang terlihat, dan kolom gulir.
+     * @param hover posisi kursor untuk efek sorot, atau null
+     */
     public void draw(Graphics2D g, Point hover) {
         List<AchievementRecord> snapshot = rows;
         firstRow = clamp(firstRow, snapshot.size());
@@ -126,6 +148,7 @@ public class AchievementTable {
         drawScrollBar(g, snapshot.size(), hover);
     }
 
+    /** Menggambar tombol panah dan penunjuk posisi gulir. */
     private void drawScrollBar(Graphics2D g, int total, Point hover) {
         Rectangle up = upButton();
         Rectangle down = downButton();
@@ -144,6 +167,7 @@ public class AchievementTable {
         }
     }
 
+    /** Menggambar tombol panah atas atau bawah. */
     private void drawArrow(Graphics2D g, Rectangle r, boolean up, Point hover) {
         boolean over = hover != null && r.contains(hover);
         g.setColor(over ? Ui.BUTTON_HOVER : Ui.BUTTON);
@@ -168,31 +192,38 @@ public class AchievementTable {
         return cut + "..";
     }
 
+    /** Garis dasar teks agar berada di tengah baris yang dimulai di {@code top}. */
     private static int baseline(FontMetrics fm, int top) {
         return top + (ROW_HEIGHT + fm.getAscent() - fm.getDescent()) / 2;
     }
 
+    /** Menjepit indeks baris pertama ke rentang yang valid untuk isi tabel sekarang. */
     private int clamp(int value) {
         return clamp(value, rows.size());
     }
 
+    /** Menjepit {@code value} ke 0..(total - {@link #VISIBLE_ROWS}). */
     private static int clamp(int value, int total) {
         return Math.max(0, Math.min(value, Math.max(0, total - VISIBLE_ROWS)));
     }
 
+    /** Area seluruh tabel yang peka terhadap roda mouse. */
     private Rectangle area() {
         return new Rectangle(bounds.x, bounds.y, bounds.width, ROW_HEIGHT + VISIBLE_ROWS * ROW_HEIGHT);
     }
 
+    /** Area baris data, tanpa judul dan kolom gulir. */
     private Rectangle rowsArea() {
         return new Rectangle(bounds.x, bounds.y + ROW_HEIGHT, bounds.width - SCROLL_WIDTH,
                 VISIBLE_ROWS * ROW_HEIGHT);
     }
 
+    /** Tombol panah atas, di pojok kanan atas tabel. */
     private Rectangle upButton() {
         return new Rectangle(bounds.x + bounds.width - SCROLL_WIDTH, bounds.y, SCROLL_WIDTH, ROW_HEIGHT);
     }
 
+    /** Tombol panah bawah, di ujung bawah kolom gulir. */
     private Rectangle downButton() {
         return new Rectangle(bounds.x + bounds.width - SCROLL_WIDTH,
                 bounds.y + ROW_HEIGHT + VISIBLE_ROWS * ROW_HEIGHT - ROW_HEIGHT, SCROLL_WIDTH, ROW_HEIGHT);

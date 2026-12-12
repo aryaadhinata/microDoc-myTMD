@@ -38,7 +38,9 @@ public class SoundPlayer {
     /** Batas terbawah gain saat fade (praktis senyap). */
     static final float SILENT_DB = -80f;
 
+    /** Selang antarlangkah pengatur fade di thread latar, dalam milidetik. */
     private static final long TICK_MS = 25;
+    /** Batas langkah waktu satu {@link #tick}, dalam milidetik. */
     private static final long MAX_STEP_MS = 200;
     /** Variasi pengali pitch untuk efek suara (±3 semitone, ~1 semitone per langkah). */
     private static final float[] EFFECT_PITCHES = {0.82f, 0.88f, 0.94f, 1.00f, 1.06f, 1.13f, 1.20f};
@@ -50,15 +52,19 @@ public class SoundPlayer {
         /** Memutar dari awal; {@code loop} mengulang terus. */
         void start(boolean loop);
 
+        /** Menghentikan suara. */
         void stop();
 
+        /** Menyetel gain dalam dB (0 = tanpa perubahan). */
         void setGainDb(float db);
 
+        /** True bila suara sedang diputar. */
         boolean isRunning();
     }
 
     /** Memuat satu berkas suara dari folder aset. */
     public interface VoiceLoader {
+        /** Memuat berkas {@code resource} dengan pitch asli. */
         Voice load(String resource) throws Exception;
 
         /** Memuat berkas suara dengan pengali pitch tertentu (1.0 = asli). */
@@ -70,10 +76,13 @@ public class SoundPlayer {
     /** Berkas, volume, dan daftar pitch tiap cue. */
     private record Spec(String file, float gainDb, float[] pitches) { }
 
+    /** Suara yang sudah di-resample ke {@code pitch} tertentu. */
     private record PitchedVoice(Voice voice, float pitch) { }
 
+    /** Data audio PCM mentah beserta formatnya. */
     private record PcmAudio(AudioFormat format, byte[] samples) { }
 
+    /** Berkas, gain, dan pitch untuk tiap cue. */
     private static final Map<SoundCue, Spec> SPECS = new EnumMap<>(SoundCue.class);
 
     static {
@@ -92,16 +101,24 @@ public class SoundPlayer {
         boolean playing;
     }
 
+    /** Suara tiap cue; daftar kosong berarti cue itu mati (berkas/perangkat tidak tersedia). */
     private final Map<SoundCue, List<PitchedVoice>> voices = new EnumMap<>(SoundCue.class);
+    /** Keadaan fade tiap musik. */
     private final Map<SoundCue, Fade> fades = new EnumMap<>(SoundCue.class);
+    /** Indeks variasi pitch efek yang terakhir dimainkan, untuk menghindari pengulangan. */
     private final Map<SoundCue, Integer> lastVoiceIndex = new EnumMap<>(SoundCue.class);
+    /** Sumber acak untuk memilih variasi pitch. */
     private final Random random;
+    /** Musik yang seharusnya sedang berbunyi, atau null. */
     private SoundCue music;
+    /** False bila musik dimatikan pemain. */
     private boolean musicOn = true;
     /** Volume utama 0.0 (senyap) sampai 1.0 (penuh), berlaku untuk musik dan efek. */
     private double volume = 1.0;
+    /** Waktu {@link #tick} terakhir dalam milidetik; -1 sebelum tick pertama. */
     private long lastTickMs = -1;
 
+    /** Pemutar dengan suara nyata dan pengatur fade di thread latar. */
     public SoundPlayer() {
         this(new ClipLoader(), true, new Random());
     }
@@ -114,6 +131,7 @@ public class SoundPlayer {
         this(loader, autoTick, new Random());
     }
 
+    /** Pemutar dengan sumber acak sendiri, agar pemilihan pitch dapat diulang dalam pengujian. */
     public SoundPlayer(VoiceLoader loader, boolean autoTick, Random random) {
         this.random = random;
         boolean any = false;
@@ -174,10 +192,12 @@ public class SoundPlayer {
         applyMusicTargets();
     }
 
+    /** True bila musik tidak dimatikan pemain. */
     public synchronized boolean isMusicOn() {
         return musicOn;
     }
 
+    /** Volume utama 0.0-1.0. */
     public synchronized double getVolume() {
         return volume;
     }
@@ -192,6 +212,7 @@ public class SoundPlayer {
         }
     }
 
+    /** Volume utama dalam dB; {@link #SILENT_DB} bila senyap. */
     private float volumeDb() {
         return volume <= 0.001 ? SILENT_DB : (float) (20 * Math.log10(volume));
     }
@@ -221,6 +242,7 @@ public class SoundPlayer {
         }
     }
 
+    /** Menyetel target fade: musik terpilih naik ke penuh, lainnya turun ke senyap. */
     private void applyMusicTargets() {
         for (Map.Entry<SoundCue, Fade> entry : fades.entrySet()) {
             Fade fade = entry.getValue();
@@ -237,12 +259,14 @@ public class SoundPlayer {
         }
     }
 
+    /** Menyetel gain musik {@code cue}: gain dasar + level fade + volume utama (dB). */
     private void applyLevel(SoundCue cue, double level) {
         float db = level <= 0.001 ? SILENT_DB : (float) (20 * Math.log10(level));
         float master = volumeDb();
         voices.get(cue).forEach(pv -> pv.voice().setGainDb(SPECS.get(cue).gainDb() + db + master));
     }
 
+    /** Memutar efek sekali dengan variasi pitch; dilewati bila volume senyap atau cue mati. */
     private void playEffect(SoundCue cue, float preferredPitch) {
         List<PitchedVoice> list = voices.get(cue);
         if (list.isEmpty()) {
@@ -258,6 +282,10 @@ public class SoundPlayer {
         voice.start(false);
     }
 
+    /**
+     * Memilih indeks variasi pitch di sekitar {@code preferredPitch}, berbeda dari yang terakhir
+     * bila memungkinkan.
+     */
     private int pickEffectVoice(SoundCue cue, List<PitchedVoice> list, float preferredPitch) {
         if (list.size() == 1) {
             return 0;
@@ -293,6 +321,10 @@ public class SoundPlayer {
         return candidates.get(random.nextInt(candidates.size()));
     }
 
+    /**
+     * Indeks variasi pitch terdekat dari {@code preferredPitch}, sebanyak {@link
+     * #VARIATION_POOL}.
+     */
     private static List<Integer> candidateIndices(List<PitchedVoice> list, float preferredPitch) {
         List<Integer> all = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {

@@ -8,6 +8,7 @@ import java.awt.Rectangle;
 
 /** Layar teks satu halaman dengan tombol Kembali; dipakai untuk Bantuan dan Kredit. */
 class InfoScreen {
+    /** Ukuran tombol Kembali, dalam piksel. */
     private static final int BUTTON_WIDTH = 340;
     private static final int BUTTON_HEIGHT = 52;
 
@@ -48,14 +49,21 @@ class InfoScreen {
 
     private final int width;
     private final int height;
+    /** Judul layar. */
     private final String title;
+    /** Bagian teks: elemen pertama tiap larik adalah judul bagian, sisanya butir isi. */
     private final String[][] sections;
+    /** True bila tiap butir diawali tanda "-". */
     private final boolean bullets;
     private final Font titleFont;
     private final Font buttonFont;
     private final Font headingFont;
     private final Font textFont;
 
+    /**
+     * Layar teks dengan {@code sections} (lihat {@link #HELP}) untuk layar berukuran {@code
+     * width} x {@code height} piksel.
+     */
     InfoScreen(AssetLoader assets, int width, int height, String title,
                String[][] sections, boolean bullets) {
         this.width = width;
@@ -69,14 +77,21 @@ class InfoScreen {
         this.textFont = assets.font(13);
     }
 
+    /** Layar Bantuan. */
     static InfoScreen help(AssetLoader assets, int width, int height) {
         return new InfoScreen(assets, width, height, "BANTUAN", HELP, true);
     }
 
+    /** Layar Kredit. */
     static InfoScreen credits(AssetLoader assets, int width, int height) {
         return new InfoScreen(assets, width, height, "KREDIT", CREDITS, false);
     }
 
+    /**
+     * Menggambar kotak, judul, semua bagian dengan pemenggalan baris otomatis, dan tombol
+     * Kembali.
+     * @param hover posisi kursor untuk efek sorot, atau null
+     */
     void draw(Graphics2D g, Point hover) {
         Rectangle box = new Rectangle(40, 24, width - 80, height - 48);
         Ui.drawBox(g, box);
@@ -108,6 +123,7 @@ class InfoScreen {
         return backButton().contains(p);
     }
 
+    /** Area tombol Kembali, di bawah kotak. */
     private Rectangle backButton() {
         return new Rectangle((width - BUTTON_WIDTH) / 2, height - 24 - 24 - BUTTON_HEIGHT,
                 BUTTON_WIDTH, BUTTON_HEIGHT);

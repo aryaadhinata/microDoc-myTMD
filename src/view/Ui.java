@@ -9,16 +9,26 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Gaya dan komponen sederhana yang dipakai bersama oleh semua menu. */
+/**
+ * Palet warna dan fungsi gambar kecil yang dipakai bersama oleh semua menu dan layar overlay
+ * (tombol, kotak berbingkai emas, teks tengah, teks berbaris-lanjut). Kelas utilitas tanpa
+ * state; semua metode hanya menggambar ke {@link Graphics2D} yang diberikan, dipanggil dari
+ * Event Dispatch Thread saat painting.
+ */
 final class Ui {
+    /** Warna isi kotak menu. */
     static final Color PANEL = new Color(32, 36, 52);
+    /** Warna aksen: bingkai kotak, judul, dan sorotan tombol saat disentuh kursor. */
     static final Color GOLD = new Color(255, 214, 80);
+    /** Warna isi tombol dalam keadaan biasa. */
     static final Color BUTTON = new Color(70, 80, 115);
+    /** Warna isi tombol saat kursor berada di atasnya. */
     static final Color BUTTON_HOVER = new Color(100, 112, 160);
 
     private Ui() {
     }
 
+    /** Kotak menu berisi {@link #PANEL} dengan bingkai emas setebal 4 piksel di luar {@code box}. */
     static void drawBox(Graphics2D g, Rectangle box) {
         g.setColor(GOLD);
         g.fillRect(box.x - 4, box.y - 4, box.width + 8, box.height + 8);
@@ -34,6 +44,10 @@ final class Ui {
         g.fillRect(box.x, box.y, box.width, box.height);
     }
 
+    /**
+     * Tombol dengan label di tengah. Bingkai berubah emas dan isi terang bila {@code hover}
+     * berada di dalam {@code r}; {@code hover} null berarti kursor di luar tampilan.
+     */
     static void drawButton(Graphics2D g, Font font, Rectangle r, String label, Point hover) {
         boolean over = hover != null && r.contains(hover);
         g.setColor(over ? GOLD : new Color(20, 22, 32));
@@ -53,8 +67,11 @@ final class Ui {
     }
 
     /**
-     * Menggambar teks dengan pemotongan baris; baris lanjutan menjorok sepanjang
-     * {@code bullet}. @return y berikutnya
+     * Menggambar teks dengan pemotongan baris per kata pada lebar {@code maxWidth}. Baris
+     * pertama diawali {@code bullet}; baris lanjutan menjorok sepanjang lebar {@code bullet}.
+     * Memakai font yang sedang aktif di {@code g}.
+     *
+     * @return posisi y baseline untuk teks berikutnya (setelah baris terakhir)
      */
     static int drawWrapped(Graphics2D g, String bullet, String text, int x, int y, int maxWidth) {
         FontMetrics fm = g.getFontMetrics();

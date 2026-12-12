@@ -45,14 +45,29 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Menggambar game dan meneruskan input ke presenter. Tanpa logika permainan. */
+/**
+ * View utama (peran View pada MVP): menggambar seluruh permainan dan meneruskan input ke
+ * {@link GamePresenter}. Kelas ini tidak memuat aturan permainan.
+ *
+ * <p>Gambar dibuat pada kanvas logis tetap (lebar arena, tinggi HUD + arena + kartu) lalu
+ * diskalakan ke ukuran jendela; koordinat mouse diubah kembali ke koordinat logis.
+ * Pembacaan model selalu di dalam {@code synchronized (world)} karena game loop berjalan di
+ * thread lain.
+ */
 public class GamePanel extends JPanel implements GameView {
+    /** Tinggi bilah HUD di atas arena (piksel logis). */
     private static final int HUD_HEIGHT = 64;
+    /** Tinggi bilah kartu dokter di bawah arena (piksel logis). */
     private static final int SHOP_HEIGHT = 96;
+    /** Lebar kanvas logis; sama dengan lebar arena. */
     private static final int VIEW_WIDTH = Arena.WIDTH;
+    /** Tinggi kanvas logis: HUD + arena + kartu dokter. */
     private static final int VIEW_HEIGHT = HUD_HEIGHT + Arena.HEIGHT + SHOP_HEIGHT;
+    /** Ukuran gambar satu karakter di layar. */
     private static final int SPRITE = ShadowPainter.SPRITE;
+    /** Lebar satu kartu dokter di bilah bawah. */
     private static final int CARD_WIDTH = 200;
+    /** Jarak antarkartu dokter di bilah bawah. */
     private static final int CARD_GAP = 16;
 
     /** Tombol hamburger (jeda) di kanan HUD. */
@@ -60,35 +75,64 @@ public class GamePanel extends JPanel implements GameView {
     /** Balok Achievement, Sickness, Impact, dan Symptom di kiri atas. */
     private static final Rectangle STATS_BOX = new Rectangle(8, 6, 500, 52);
 
+    /** Warna latar bilah HUD dan bilah kartu. */
     private static final Color BAR_COLOR = new Color(32, 36, 52);
+    /** Warna emas untuk angka, sorotan, dan pilihan aktif. */
     private static final Color GOLD = new Color(255, 214, 80);
 
+    /** Lapisan penuh layar yang sedang tampil di atas arena. */
     private enum Overlay { NONE, STAGE_CLEAR, GAME_OVER, GAME_COMPLETE }
 
+    /** Model permainan; dibaca di dalam {@code synchronized (world)} saat menggambar. */
     private final GameWorld world;
+    /** Sumber sprite, latar, dan font. */
     private final AssetLoader assets;
+    /** Pemutar efek suara dan musik latar. */
     private final SoundPlayer sound;
+    /** Menu jeda beserta layar bantuannya. */
     private final PauseMenu pauseMenu;
+    /** Layar utama: kolom username, tabel Achievement, dan tombol. */
     private final HomeScreen homeScreen;
+    /** Font judul besar (overlay Stage Clear). */
     private final Font titleFont;
+    /** Font teks HUD. */
     private final Font hudFont;
+    /** Font petunjuk dan subjudul. */
     private final Font hintFont;
+    /** Font kecil untuk teks pendamping. */
     private final Font cardFont;
+    /** Font angka jumlah pada kartu dokter. */
     private final Font countFont;
+    /** Banner pembuka stage dan penanda wave. */
     private final HeroBanner heroBanner;
+    /** Kotak layar selesai dan Game Over. */
     private final EndBox endBox;
+    /** Pelukis kartu info tutorial. */
     private final InfoCardPainter infoPainter;
+    /** Presenter tujuan input; diisi lewat {@link #setPresenter}. */
     private GamePresenter presenter;
 
+    /** Salinan Achievement untuk HUD; ditulis thread game, dibaca thread Swing. */
     private volatile int hudScore;
+    /** Nomor wave untuk HUD dan banner. */
     private volatile int hudWave = 1;
+    /** Nomor stage untuk HUD dan banner. */
     private volatile int hudStage = 1;
+    /** Lapisan yang sedang tampil; {@link Overlay#NONE} bila tidak ada. */
     private volatile Overlay overlay = Overlay.NONE;
+    /** Penyebab kekalahan, menentukan pesan Game Over. */
     private volatile GameOverCause gameOverCause = GameOverCause.IMPACT;
     /** Mode spawn: tipe yang akan diletakkan, atau null. */
     private DoctorType selected;
+    /** Posisi kursor dalam koordinat logis, atau {@code null} bila di luar panel. */
     private Point hover;
 
+    /**
+     * Membuat panel dan memasang pendengar mouse, keyboard, dan pintasan.
+     * @param world model permainan
+     * @param assets sumber gambar dan font
+     * @param sound pemutar suara
+     */
     public GamePanel(GameWorld world, AssetLoader assets, SoundPlayer sound) {
         this.world = world;
         this.assets = assets;
@@ -166,23 +210,30 @@ public class GamePanel extends JPanel implements GameView {
         bindKeys();
     }
 
+    /** Meminta fokus keyboard begitu panel masuk ke jendela. */
     @Override
     public void addNotify() {
         super.addNotify();
         SwingUtilities.invokeLater(this::requestFocusInWindow);
     }
 
+    /**
+     * Menyambungkan presenter tujuan input.
+     * @param presenter presenter permainan
+     */
     public void setPresenter(GamePresenter presenter) {
         this.presenter = presenter;
     }
 
     // ---------------- Kontrak GameView ----------------
 
+    /** Meminta panel digambar ulang. */
     @Override
     public void render() {
         repaint();
     }
 
+    /** Menyimpan angka HUD untuk digambar pada frame berikutnya. */
     @Override
     public void updateHud(int achievementScore, int wave, int stage) {
         hudScore = achievementScore;
@@ -190,39 +241,46 @@ public class GamePanel extends JPanel implements GameView {
         hudStage = stage;
     }
 
+    /** Menampilkan overlay Stage Clear. */
     @Override
     public void showStageClear() {
         overlay = Overlay.STAGE_CLEAR;
     }
 
+    /** Memutar efek suara. */
     @Override
     public void playSound(SoundCue cue) {
         sound.play(cue);
     }
 
+    /** Memutar efek suara dengan nada tertentu. */
     @Override
     public void playSound(SoundCue cue, float pitch) {
         sound.play(cue, pitch);
     }
 
+    /** Menampilkan layar Game Over dengan pesan sesuai penyebab. */
     @Override
     public void showGameOver(GameOverCause cause) {
         gameOverCause = cause;
         overlay = Overlay.GAME_OVER;
     }
 
+    /** Mengisi tabel Achievement di layar utama. */
     @Override
     public void showAchievements(List<AchievementRecord> rows) {
         homeScreen.setAchievements(rows);
         repaint();
     }
 
+    /** Menampilkan pesan singkat (mis. status basis data) di layar utama. */
     @Override
     public void showNotice(String message) {
         homeScreen.setNotice(message);
         repaint();
     }
 
+    /** Menampilkan layar selesai setelah semua stage tuntas. */
     @Override
     public void showGameComplete() {
         overlay = Overlay.GAME_COMPLETE;
@@ -230,6 +288,7 @@ public class GamePanel extends JPanel implements GameView {
 
     // ---------------- Input ----------------
 
+    /** Memasang pintasan: 1/2/3 (kartu), Esc, Space, dan Enter. */
     private void bindKeys() {
         for (DoctorType type : DoctorType.values()) {
             char key = (char) ('1' + type.ordinal());
@@ -293,24 +352,28 @@ public class GamePanel extends JPanel implements GameView {
         presenter.onPauseToggled();
     }
 
+    /** Apakah game berada di layar utama. */
     private boolean isMenu() {
         synchronized (world) {
             return world.getState() == GameState.MENU;
         }
     }
 
+    /** Apakah kartu info tutorial sedang tampil. */
     private boolean isInfo() {
         synchronized (world) {
             return world.getState() == GameState.INFO;
         }
     }
 
+    /** Apakah game sedang dijeda. */
     private boolean isPaused() {
         synchronized (world) {
             return world.getState() == GameState.PAUSED;
         }
     }
 
+    /** Apakah game sedang berjalan (bukan menu, jeda, info, atau animasi pembuka). */
     private boolean isPlaying() {
         synchronized (world) {
             return world.getState() == GameState.PLAYING;
@@ -334,6 +397,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Mengikat satu tombol ke sebuah aksi pada jendela yang berfokus. */
     private void bind(KeyStroke key, String name, Runnable action) {
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(key, name);
         getActionMap().put(name, new AbstractAction() {
@@ -344,10 +408,12 @@ public class GamePanel extends JPanel implements GameView {
         });
     }
 
+    /** Mengaktifkan atau mematikan mode spawn untuk tipe tersebut. */
     private void toggle(DoctorType type) {
         select(type == selected ? null : type);
     }
 
+    /** Memilih tipe dokter untuk mode spawn dan memberi tahu presenter. */
     private void select(DoctorType type) {
         selected = type;
         if (presenter != null) {
@@ -355,6 +421,11 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /**
+     * Menyalurkan klik kiri sesuai keadaan: menu, jeda, info, overlay, lalu HUD, kartu, dan
+     * arena.
+     * @param p posisi klik dalam koordinat logis
+     */
     private void handleClick(Point p) {
         if (presenter == null) {
             return;
@@ -420,6 +491,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Tombol Mulai atau Keluar di layar utama. */
     private void handleHomeClick(Point p) {
         switch (homeScreen.click(p)) {
             case START -> startFromHome();
@@ -439,6 +511,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Tombol di menu jeda: Lanjutkan, Volume, Menu Utama, dan Keluar. */
     private void handlePauseClick(Point p) {
         requestFocusInWindow();
         switch (pauseMenu.click(p)) {
@@ -459,6 +532,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Menutup jendela lewat jalur penutupan normal. */
     private void quit() {
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window != null) {
@@ -466,6 +540,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Faktor skala kanvas logis agar muat di jendela dengan rasio tetap. */
     private double scale() {
         return Math.min(getWidth() / (double) VIEW_WIDTH, getHeight() / (double) VIEW_HEIGHT);
     }
@@ -480,6 +555,10 @@ public class GamePanel extends JPanel implements GameView {
 
     // ---------------- Rendering ----------------
 
+    /**
+     * Menggambar satu frame. Keadaan model dibaca di dalam {@code synchronized (world)}; banner
+     * dan overlay digambar sesudahnya dari salinan nilai.
+     */
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
@@ -539,6 +618,7 @@ public class GamePanel extends JPanel implements GameView {
         Toolkit.getDefaultToolkit().sync();
     }
 
+    /** Bilah atas: Achievement, Sickness, Impact, Symptom, dan tombol hamburger. */
     private void drawHud(Graphics2D g) {
         g.setColor(BAR_COLOR);
         g.fillRect(0, 0, VIEW_WIDTH, HUD_HEIGHT);
@@ -586,6 +666,10 @@ public class GamePanel extends JPanel implements GameView {
         tint.dispose();
     }
 
+    /**
+     * Arena: latar, impact, penanda, karakter terurut dari atas ke bawah, efek serangan, dan
+     * pratinjau penempatan.
+     */
     private void drawArena(Graphics2D g) {
         g.drawImage(assets.background(world.getCurrentStage()),
                 0, 0, Arena.WIDTH, Arena.HEIGHT, null);
@@ -655,10 +739,12 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Menggambar cincin di bawah kaki karakter. */
     private void drawRing(Graphics2D g, Entity entity) {
         g.drawOval((int) entity.getCenterX() - 46, (int) entity.getCenterY() + 12, 92, 36);
     }
 
+    /** Bayangan dokter di kursor: hijau bila bisa ditaruh, merah bila tidak. */
     private void drawPlacementPreview(Graphics2D g) {
         if (selected == null || hover == null
                 || hover.y < HUD_HEIGHT || hover.y >= HUD_HEIGHT + Arena.HEIGHT) {
@@ -677,6 +763,7 @@ public class GamePanel extends JPanel implements GameView {
         ghost.dispose();
     }
 
+    /** Menggambar satu dokter atau musuh beserta bayangan dan bilah HP. */
     private void drawCharacter(Graphics2D g, Entity entity) {
         if (entity instanceof Virus virus && virus.isSpawning()) {
             drawPopUp(g, virus);
@@ -707,6 +794,7 @@ public class GamePanel extends JPanel implements GameView {
         g.fillRect(barX + 1, y + 3, (barWidth - 2) * entity.getHp() / entity.getMaxHp(), 4);
     }
 
+    /** Frame animasi musuh saat ini. */
     private BufferedImage virusFrame(Virus virus) {
         BufferedImage[] frames = assets.virus(virus.getType());
         return frames[(virus.getAnimationTick() / 15) % frames.length];
@@ -744,6 +832,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Posisi x kartu ke-{@code index}; ketiga kartu dipusatkan. */
     private static int cardX(int index) {
         int total = DoctorType.values().length * CARD_WIDTH + (DoctorType.values().length - 1) * CARD_GAP;
         return (VIEW_WIDTH - total) / 2 + index * (CARD_WIDTH + CARD_GAP);
@@ -782,6 +871,7 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /** Menggambar overlay aktif: selesai, Game Over, atau Stage Clear. */
     private void drawOverlay(Graphics2D g) {
         Overlay current = overlay;
         if (current == Overlay.NONE) {
@@ -805,6 +895,7 @@ public class GamePanel extends JPanel implements GameView {
         drawCentered(g, "Klik untuk lanjut ke Stage " + (hudStage + 1), VIEW_HEIGHT / 2 + 36);
     }
 
+    /** Menggambar teks di tengah lebar kanvas pada baris {@code y}. */
     private static void drawCentered(Graphics2D g, String text, int y) {
         g.drawString(text, (VIEW_WIDTH - g.getFontMetrics().stringWidth(text)) / 2, y);
     }

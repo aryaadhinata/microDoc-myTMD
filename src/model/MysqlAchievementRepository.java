@@ -20,28 +20,36 @@ public class MysqlAchievementRepository implements AchievementRepository {
         Connection open() throws SQLException;
     }
 
+    /** Membuat tabel bila belum ada; dijalankan di setiap koneksi baru. */
     static final String CREATE_TABLE =
             "CREATE TABLE IF NOT EXISTS tachievement ("
                     + "username VARCHAR(50) NOT NULL PRIMARY KEY, "
                     + "destroyer INT NOT NULL DEFAULT 0, "
                     + "fire INT NOT NULL DEFAULT 0, "
                     + "achievement INT NOT NULL DEFAULT 0)";
+    /** Seluruh baris, achievement tertinggi di atas, lalu urut abjad. */
     static final String SELECT_ALL =
             "SELECT username, destroyer, fire, achievement FROM tachievement "
                     + "ORDER BY achievement DESC, username";
+    /** Mendaftarkan username baru; username yang sudah ada dibiarkan. */
     static final String REGISTER = "INSERT IGNORE INTO tachievement (username) VALUES (?)";
+    /** Menambahkan hasil satu permainan ke total pemain (bukan menimpa). */
     static final String ADD_RESULT =
             "UPDATE tachievement SET destroyer = destroyer + ?, fire = fire + ?, "
                     + "achievement = achievement + ? WHERE username = ?";
 
+    /** Panjang maksimum pesan kegagalan agar muat dua baris di layar utama. */
     private static final int MAX_MESSAGE = 56;
 
+    /** Pembuka koneksi; tiap operasi membuka dan menutup koneksinya sendiri. */
     private final ConnectionSource source;
 
+    /** Repositori yang terhubung lewat {@link JdbcConnector} sesuai {@code config}. */
     public MysqlAchievementRepository(DbConfig config) {
         this(() -> JdbcConnector.connect(config));
     }
 
+    /** Repositori dengan sumber koneksi sendiri, terutama untuk pengujian. */
     public MysqlAchievementRepository(ConnectionSource source) {
         this.source = source;
     }
@@ -93,6 +101,7 @@ public class MysqlAchievementRepository implements AchievementRepository {
         }
     }
 
+    /** Membuka koneksi dan memastikan tabel ada. Koneksi ditutup bila pembuatan tabel gagal. */
     private Connection open() throws SQLException {
         Connection connection = source.open();
         try (Statement statement = connection.createStatement()) {
@@ -104,6 +113,7 @@ public class MysqlAchievementRepository implements AchievementRepository {
         return connection;
     }
 
+    /** Membungkus kegagalan SQL menjadi {@link AchievementStoreException} dengan pesan singkat. */
     private static AchievementStoreException failure(SQLException e) {
         return new AchievementStoreException(describe(e), e);
     }

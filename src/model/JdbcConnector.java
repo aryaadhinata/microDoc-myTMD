@@ -17,14 +17,28 @@ import java.util.Properties;
  * jar dicari di folder kerja, {@code lib}, atau {@code src/lib}.
  */
 public final class JdbcConnector {
+    /** Nama kelas driver MySQL Connector/J yang dimuat dari jar. */
     private static final String DRIVER_CLASS = "com.mysql.cj.jdbc.Driver";
+    /** Folder (relatif terhadap folder kerja) tempat jar driver dicari, berurutan. */
     private static final String[] FOLDERS = {".", "lib", "src/lib"};
 
+    /**
+     * Driver hasil pemuatan sendiri dari jar. Dipakai langsung lewat {@code Driver.connect}
+     * karena {@code DriverManager} menolak driver dari class loader lain. Diakses hanya lewat
+     * metode {@code synchronized}.
+     */
     private static Driver loadedDriver;
 
     private JdbcConnector() {
     }
 
+    /**
+     * Membuka koneksi baru ke basis data. Mencoba {@code DriverManager} dulu; bila driver belum
+     * terdaftar, jar dicari di folder proyek dan dimuat sendiri.
+     * @param config alamat, user, dan password basis data
+     * @return koneksi yang siap dipakai; penutupnya tanggung jawab pemanggil
+     * @throws SQLException bila driver tidak ditemukan atau koneksi gagal
+     */
     public static Connection connect(DbConfig config) throws SQLException {
         Driver driver = currentFallback();
         if (driver == null) {
@@ -48,6 +62,7 @@ public final class JdbcConnector {
         return connection;
     }
 
+    /** True bila kegagalan berasal dari tidak adanya driver untuk URL tersebut. */
     static boolean isMissingDriver(SQLException e) {
         return e.getMessage() != null && e.getMessage().startsWith("No suitable driver");
     }
@@ -70,10 +85,16 @@ public final class JdbcConnector {
         return null;
     }
 
+    /** Driver hasil pemuatan sendiri, atau null bila belum ada. */
     private static synchronized Driver currentFallback() {
         return loadedDriver;
     }
 
+    /**
+     * Memuat driver dari jar di folder proyek sekali saja, lalu mengingatnya.
+     * @param original kegagalan awal; dilempar ulang bila jar tidak ditemukan
+     * @throws SQLException bila jar ditemukan tetapi gagal dimuat
+     */
     private static synchronized Driver loadFromProjectFolder(SQLException original) throws SQLException {
         if (loadedDriver != null) {
             return loadedDriver;

@@ -1,117 +1,220 @@
-# microDoc-myTMD
+# micro-Doc: myTMD
 
-Game 2D defense dengan Java Swing (JDK 21+) berarsitektur Model-View-Presenter.
+> Game *defense* 2D bertema medis: kendalikan dokter, lumpuhkan bakteri, virus, dan impostor sebelum tubuh pasien penuh dengan **impact**.
 
-## Basis data (tabel `tachievement`)
-Skor pemain disimpan di MySQL/MariaDB (mis. XAMPP) lewat JDBC. Lapisan model: `AchievementRepository` (antarmuka), `MysqlAchievementRepository` (JDBC), `DbConfig`, `AchievementRecord`.
-1. Jalankan MySQL (XAMPP: Start pada modul MySQL).
-2. Sediakan driver **mysql-connector-j** (`mysql-connector-j*.jar`) di folder proyek, `lib`, atau `src/lib`. Aplikasi mencarinya otomatis bila driver belum ada di classpath. Jika tidak ditemukan, layar utama menampilkan "Jar mysql-connector-j tidak ditemukan di folder proyek." Lisensi Connector/J: GPLv2 dengan FOSS Exception.
-3. Koneksi JDBC ada di `DbConfig`: `jdbc:mysql://localhost:3306/dbecowarrior`, user `root`, tanpa password (bawaan XAMPP). Bila MySQL-mu berbeda, ubah konstanta di `DbConfig`.
-4. Database `dbecowarrior` dan tabel `tachievement` dibuat otomatis saat pertama dipakai.
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Swing](https://img.shields.io/badge/UI-Java%20Swing-blue)
+![MySQL](https://img.shields.io/badge/DB-MySQL%20%2F%20MariaDB-lightgrey)
+![Arsitektur](https://img.shields.io/badge/arsitektur-MVP-success)
 
-| Kolom | Isi |
+![Pertempuran](docs/screenshots/02-pertempuran.png)
+
+## Daftar isi
+
+1. [Tentang game](#tentang-game)
+2. [Fitur](#fitur)
+3. [Tangkapan layar](#tangkapan-layar)
+4. [Cara bermain](#cara-bermain)
+5. [Kontrol](#kontrol)
+6. [Mekanik permainan](#mekanik-permainan)
+7. [Persyaratan](#persyaratan)
+8. [Instalasi dan menjalankan](#instalasi-dan-menjalankan)
+9. [Basis data](#basis-data)
+10. [Arsitektur](#arsitektur)
+11. [Struktur proyek](#struktur-proyek)
+12. [Pengujian](#pengujian)
+13. [Kredit dan lisensi](#kredit-dan-lisensi)
+
+## Tentang game
+
+**micro-Doc: myTMD** adalah game *defense* 2D tanpa jalur (*lane*). Pemain memimpin tim dokter di arena berlatar rontgen kulit dan tulang. Musuh datang bergelombang dengan dua tujuan: melawan dokter dan menanam **impact** di peta. Bila impact mencapai 15, pasien tidak tertolong dan permainan berakhir.
+
+Proyek ini ditulis dengan Java 21 dan Swing, tanpa *engine* atau pustaka game pihak ketiga. Satu-satunya dependensi luar adalah driver JDBC MySQL untuk menyimpan skor.
+
+## Fitur
+
+- **3 tingkat dokter** (Tipe 1 sampai 3) dengan sistem upgrade berurutan.
+- **3 jenis musuh** dengan perilaku berbeda: Bakteri, Virus, dan Impostor.
+- **2 stage × 3 wave**, dengan pengali kekuatan musuh per wave dan per stage.
+- **AI berkeliaran**: dokter dan musuh bergerak sendiri; pemain hanya menunjuk sasaran.
+- **Tutorial kontekstual** yang muncul sekali: kekuatan dokter, upgrade pertama (dengan *slow-motion*), dan tiap jenis musuh baru.
+- **Skor tersimpan di MySQL** lewat JDBC, lengkap dengan tabel peringkat di layar utama. Game tetap bisa dimainkan tanpa basis data.
+- **Tiga pesan Game Over** sesuai penyebab kekalahan.
+- **Audio**: musik latar dengan *fade*, efek dengan variasi pitch, dan volume utama di menu jeda.
+- Jendela bisa diubah ukurannya; gambar diskalakan dengan rasio tetap.
+
+## Tangkapan layar
+
+| Layar utama | Kartu dokter dan upgrade |
 |---|---|
-| `username` | nama pemain (kunci utama, maksimal 20 karakter di game) |
-| `destroyer` | jumlah musuh yang berhasil dilumpuhkan (tampil sebagai Sickness di HUD) |
-| `fire` | jumlah titik api (impact) yang berhasil dipadamkan (tampil sebagai Symptom di HUD) |
-| `achievement` | sisa Achievement di HUD saat permainan berakhir |
-
-Di setiap akhir permainan (game over, selesai, atau keluar ke menu lewat menu jeda) hasilnya **ditambahkan** ke baris pemain itu sehingga terus bertambah. Username yang sudah ada tidak dibuat ulang. Tanpa driver atau tanpa MySQL, game tetap bisa dimainkan; layar utama menampilkan pesan dan skor tidak tersimpan.
-
-## Menjalankan di IntelliJ IDEA
-1. Buka folder proyek, pilih SDK 21 atau lebih baru.
-2. Klik kanan folder `src` > **Mark Directory as > Sources Root**.
-3. (Opsional) **File > Project Structure > Libraries > +** lalu pilih JAR Connector/J, dan pastikan library ditambahkan ke **Modules > Dependencies**.
-4. Jalankan `src/Main.java`.
-
-## Menjalankan dari terminal (bash)
-```bash
-javac -d out $(find src -name '*.java')
-cp -r src/assets out/
-java -cp "out:mysql-connector-j-26.7.0.jar" Main   # di Windows pakai ; bukan :
-```
-
-## Layar utama
-- Game dibuka di layar utama dengan menu vertikal: **Mulai**, **Bantuan**, **Kredit**, **Keluar**. `Esc` menutup Bantuan/Kredit.
-- Latarnya background Stage 1 (kulit) dan Stage 2 (tulang) yang ditumpuk dan dikaburkan seperti rontgen (`XrayBackground`).
-- Di bagian bawah ada animasi platformer pada satu garis tanpa lantai (`HomeScene`). Tiga dokter (satu tiap tipe) **berkerumun** di tengah, sedangkan tiga musuh (bakteri, virus, impostor) muncul **terpisah dari samping**. Dokter menghampiri musuh terdekat; begitu dekat, musuh **kabur** keluar layar lalu muncul lagi dari **ujung seberangnya**, dan seterusnya. Dokter tidak pernah keluar layar. Dua musuh yang berpapasan saling melompat agar tidak bertumpuk.
-- Judul satu baris **micro-Doc**; tulisan kecil **myTMD** miring 30 derajat menimpa "Doc" dan berdenyut pelan (gaya splash menu Minecraft). Tombol `M` tetap menyalakan/mematikan musik, tetapi tidak ada teks petunjuknya di layar.
-- Di sisi kiri ada kolom **Username** dan tabel `tachievement` (Username, Achievement, Destroyer, Fire; sama dengan kolom `destroyer` dan `fire` di basis data) yang bisa digulir dengan roda mouse atau tombol panah. Klik sebuah baris untuk memakai username itu. **Mulai** (atau `Enter` di kolom username) menyimpan username bila belum ada lalu memulai game; tanpa username game tidak dimulai.
-- Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m`). Tekan `Esc` atau klik di luar kolom untuk melepas fokus agar `M` kembali menyalakan/mematikan musik.
-- Teks Kredit ada di `InfoScreen.CREDITS`.
+| ![Layar utama](docs/screenshots/01-menu-utama.png) | ![Kartu upgrade](docs/screenshots/03-kartu-upgrade.png) |
+| **Menu jeda** | **Game Over** |
+| ![Menu jeda](docs/screenshots/04-menu-jeda.png) | ![Game Over](docs/screenshots/05-game-over.png) |
 
 ## Cara bermain
-- Arena bebas tanpa lane. Tiga dokter tipe 1 mulai di tengah dan **berkeliaran** selama tidak diperintah.
-- Musuh muncul dengan efek pop-up di mana saja (berjarak lebih dari 5 unit dari karakter lain).
-- **Klik musuh atau impact**: dokter bebas terdekat mendatanginya sampai jarak 5 unit, lalu menyerang **satu kali**.
-- Musuh punya dua tujuan: melawan dokter, dan berkeliling meninggalkan **impact** di peta.
-  - Musuh yang sedang diserang membalas dokter penyerangnya.
-  - Selama ada dokter yang sibuk melawan satu musuh, musuh lain **fokus membuat impact** (dua kali lebih cepat).
-  - Bila tidak ada dokter yang sibuk, musuh mengejar dokter yang dekat.
-- Satu impact hilang setelah **3 serangan** (satu tahap animasi per serangan).
-- Setiap musuh yang kalah memberi poin **Achievement**. Impact tidak memberi poin.
-- **Hanya Dokter Tipe 1 yang bisa dibuat**: tekan `Enter` (atau `1`, atau klik kartu 1) untuk masuk mode beli, lalu klik tempat kosong, atau tekan `Enter` lagi untuk menaruhnya di posisi kursor. Klik kanan untuk batal.
-- **Upgrade berurutan**: klik dokter untuk memilihnya (cincin emas), lalu tekan `Space` untuk naik satu tingkat (atau `2` / `3`, atau klik kartunya): Tipe 1 ke 2, kemudian 2 ke 3. Tidak bisa melompat dari Tipe 1 langsung ke Tipe 3. Upgrade memulihkan HP penuh sesuai tingkat baru.
-- Setiap stage dibuka dengan animasi **hero**: layar gelap, muncul "STAGE n", lalu "WAVE 1/3". Permainan baru berjalan setelah animasi selesai (4 detik). Banner "WAVE n/3" muncul lagi saat wave berganti.
-- Satu stage berisi 3 wave, makin banyak dan makin kuat:
-  - Wave 1 didominasi **bakteri**, wave 2 **virus**, wave 3 **impostor**.
-  - Ada 2 stage. Di Stage 2 dokter, HP, dan skor **dibawa terus**; musuh jauh lebih kuat (lihat Musuh).
-- Setelah Stage 2 selesai muncul kotak "Selamat kamu sudah menyelesaikan game ini" dengan tiga tombol: **Ulangi** (permainan baru dari Stage 1), **Menu Utama**, dan **Keluar**.
-- **Game Over** bila ada 15 impact di peta, atau semua dokter tumbang dan skor tidak cukup untuk spawn. Layar Game Over berupa kotak seperti layar selesai (**Ulangi**, **Menu Utama**, **Keluar**) dengan pesan sesuai penyebab: impact memenuhi peta, dokter habis sebelum pernah ada Tipe 3, atau dokter habis padahal sudah pernah upgrade ke Tipe 3.
-- **Kartu di bagian bawah** hanya berisi ikon dokter dan angka di sampingnya: berapa dokter Tipe 1 yang bisa dibuat, atau berapa dokter yang bisa di-upgrade ke Tipe 2 / 3, dengan Achievement sekarang (upgrade juga dibatasi jumlah dokter tipe sebelumnya yang masih hidup).
-- HUD kiri atas memuat **Achievement**, **Sickness** (musuh dilumpuhkan), **Impact** (di peta, batas 15), dan **Symptom** (impact dipadamkan; disimpan sebagai `fire`).
-- Tombol **hamburger** di kanan atas atau `Esc` membuka **menu jeda** (Lanjutkan, Bantuan, **Volume** (- / +), Menu Utama, Keluar). Musik dimatikan dengan `M` atau menurunkan volume ke 0%. **Menu Utama** kembali ke layar utama dan membuang permainan yang sedang berjalan; Mulai selalu memulai permainan baru dari Stage 1.
-- Tombol `M` menyalakan/mematikan musik (efek suara tidak ikut mati). Volume utama (musik dan efek) diatur 0-100% di menu jeda.
 
-## Penjelasan pertama kali
-Penjelasan hanya muncul sekali selama aplikasi berjalan (`Tutorial`); Ulangi dan Menu Utama tidak mengulanginya. Kartu bisa ditutup dengan klik, `Enter`, `Space`, atau `Esc` (setelah 0,5 detik).
-- **Awal permainan pertama**: kartu kekuatan dokter (damage, HP, kecepatan, biaya) untuk ketiga tipe. Game berhenti selama kartu tampil.
-- **Upgrade pertama**: begitu poin cukup, game **diperlambat** (1/4 kecepatan, `GameWorld.SLOW_MO_DIVISOR`) dengan petunjuk di layar sampai pemain meng-upgrade. Setelah itu game berhenti sebentar menampilkan kartu hasil upgrade (damage, HP, kecepatan sebelum dan sesudah), lalu berjalan normal. Upgrade berikutnya tanpa efek apa pun.
-- **Musuh baru**: saat sebuah jenis musuh muncul pertama kali, game **dihentikan** dan kartu menampilkan nama, deskripsi, attack, HP, dan kebiasaannya. Musuh yang dimaksud disorot dengan cincin merah.
+1. Di layar utama, isi **Username** (atau klik salah satu baris di tabel), lalu tekan **Mulai**.
+2. Tiga dokter Tipe 1 mulai di tengah arena dan berkeliaran selama tidak diperintah.
+3. **Klik musuh atau impact**. Dokter bebas terdekat akan mendatanginya dan menyerang.
+4. Setiap musuh yang kalah memberi poin **Achievement**. Gunakan poin itu untuk menambah dokter Tipe 1 atau meng-upgrade dokter.
+5. Selesaikan 3 wave di tiap stage. Setelah Stage 2 selesai, permainan tamat.
 
-## Musuh
-| Musuh | HP | Kecepatan | Attack | Deskripsi | Kebiasaan |
+Musuh punya dua tujuan: melawan dokter dan berkeliling meninggalkan **impact**. Selama ada dokter yang sibuk melawan satu musuh, musuh lain **fokus membuat impact** dua kali lebih cepat. Satu impact hilang setelah **3 serangan**, tetapi tidak memberi poin.
+
+**Game Over** terjadi bila:
+
+- ada **15 impact** di peta, atau
+- semua dokter tumbang dan Achievement tidak cukup untuk membuat dokter baru.
+
+## Kontrol
+
+| Aksi | Kontrol |
+|---|---|
+| Masuk mode buat dokter Tipe 1 | `Enter`, `1`, atau klik kartu 1 |
+| Menaruh dokter | Klik tempat kosong, atau `Enter` di posisi kursor |
+| Batal mode buat dokter | Klik kanan |
+| Memilih dokter | Klik dokter (cincin emas) |
+| Upgrade dokter terpilih | `Space`, `2` / `3`, atau klik kartu 2 / 3 |
+| Menyuruh dokter menyerang | Klik musuh atau impact |
+| Jeda dan menu | `Esc` atau tombol hamburger di kanan atas |
+| Musik hidup atau mati | `M` |
+| Mulai dari layar utama | `Enter` di kolom username |
+| Menutup kartu info | Klik, `Enter`, `Space`, atau `Esc` (setelah 0,5 detik) |
+
+Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m`). Tekan `Esc` atau klik di luar kolom untuk melepas fokus.
+
+## Mekanik permainan
+
+### Dokter
+
+Hanya **Tipe 1** yang bisa dibuat. Tipe 2 dan 3 didapat lewat upgrade berurutan (1 ke 2, lalu 2 ke 3; tidak bisa melompat). Upgrade memulihkan HP penuh sesuai tingkat baru.
+
+| Dokter | Biaya | Damage | HP | Kecepatan |
+|---|---|---|---|---|
+| Tipe 1 | 50 (membuat) | 25 | 160 | 3,0 |
+| Tipe 2 | 75 (upgrade dari Tipe 1) | 45 | 240 | 3,3 |
+| Tipe 3 | 125 (upgrade dari Tipe 2) | 80 | 340 | 3,6 |
+
+Kartu di bagian bawah layar menampilkan ikon dokter dan angka di sampingnya: berapa dokter yang bisa dibuat atau di-upgrade dengan Achievement sekarang. Upgrade juga dibatasi jumlah dokter tipe sebelumnya yang masih hidup.
+
+### Musuh
+
+| Musuh | HP | Kecepatan | Attack | Reward | Perilaku |
 |---|---|---|---|---|---|
-| Bakteri | 45 | 0,60 | 4 | Kecil tapi banyak (quantity over quality) | Condong membuat impact: impact paling sering, jarak kejar pendek |
-| Virus | 25 | 0,95 | 9 | Katanya sih Mematikan | Seimbang antara menyerang dan membuat impact |
-| Impostor | 140 | 0,35 | 3 | Sel Imunmu yang membelot | Condong memberi damage: jarak kejar jauh, tetap memburu dokter walau dokter lain sibuk, impact paling jarang |
+| Bakteri | 45 | 0,60 | 4 | 20 | Kecil tapi banyak. Paling sering membuat impact, jarak kejar pendek. |
+| Virus | 25 | 0,95 | 9 | 25 | Seimbang antara menyerang dan membuat impact. |
+| Impostor | 140 | 0,35 | 3 | 45 | Condong memberi damage. Jarak kejar jauh, tetap memburu dokter walau dokter lain sibuk, impact paling jarang. |
 
-Nilai di atas adalah stat dasar (Stage 1 wave 1). Setiap wave punya pengali **konstan** untuk HP, damage, kecepatan, dan keagresifan (serangan dan impact lebih sering, jarak kejar lebih jauh), yaitu 1,00 / 1,15 / 1,30 untuk HP dan keagresifan, 1,00 / 1,10 / 1,25 untuk damage, dan 1,00 / 1,05 / 1,10 untuk kecepatan.
-Stage 2 dimulai dari keadaan **Stage 1 wave 3/3 dikali 1,5**, lalu pengali wave yang sama dipakai lagi (`WaveManager.scaleFor`):
+Angka di atas adalah stat dasar (Stage 1, wave 1).
+
+### Wave dan stage
+
+| Wave | Bakteri | Virus | Impostor |
+|---|---|---|---|
+| 1 | 7 | 2 | 0 |
+| 2 | 3 | 7 | 2 |
+| 3 | 2 | 4 | 9 |
+
+Setiap wave memakai pengali tetap. Stage 2 dimulai dari keadaan Stage 1 wave 3 dikali 1,5, lalu pengali wave yang sama dipakai lagi.
 
 | | HP | Damage | Kecepatan | Agresi |
 |---|---|---|---|---|
-| Stage 1 wave 1 / 2 / 3 | x1,00 / 1,15 / 1,30 | x1,00 / 1,10 / 1,25 | x1,00 / 1,05 / 1,10 | x1,00 / 1,15 / 1,30 |
-| Stage 2 wave 1 / 2 / 3 | x1,95 / 2,24 / 2,54 | x1,88 / 2,06 / 2,34 | x1,65 / 1,73 / 1,82 | x1,95 / 2,24 / 2,54 |
+| Stage 1, wave 1 / 2 / 3 | ×1,00 / 1,15 / 1,30 | ×1,00 / 1,10 / 1,25 | ×1,00 / 1,05 / 1,10 | ×1,00 / 1,15 / 1,30 |
+| Stage 2, wave 1 / 2 / 3 | ×1,95 / 2,24 / 2,54 | ×1,88 / 2,06 / 2,34 | ×1,65 / 1,73 / 1,82 | ×1,95 / 2,24 / 2,54 |
 
-## Suara
-Presenter memicu `SoundCue`, View (`SoundPlayer`) yang memutarnya:
+Di Stage 2, dokter, HP, dan Achievement dibawa terus dari Stage 1.
 
-Setiap serangan dokter dan impact musuh diputar sebagai suara terpisah. Pitch dipilih secara acak di sekitar karakter tipe pelaku, sehingga serangan dan impact tidak terdengar persis sama meskipun berasal dari tipe yang sama.
+### HUD
 
-| Cue | Berkas | Kapan |
+Balok kiri atas menampilkan **Achievement**, **Sickness** (musuh yang dilumpuhkan), **Impact** (di peta, batas 15), dan **Symptom** (impact yang dipadamkan). Di layar utama, kedua hitungan itu bernama **Destroyer** dan **Fire**, sesuai kolom di basis data.
+
+### Layar selesai dan Game Over
+
+Layar selesai dan Game Over berupa kotak dengan tombol **Ulangi**, **Menu Utama**, dan **Keluar**. Pesan Game Over bergantung pada penyebabnya: impact memenuhi peta, dokter habis sebelum pernah ada Tipe 3, atau dokter habis padahal sudah pernah upgrade ke Tipe 3.
+
+## Persyaratan
+
+- **JDK 21** atau lebih baru.
+- **MySQL atau MariaDB** (mis. XAMPP) bila skor ingin disimpan. Opsional.
+- Driver **MySQL Connector/J 26.7.0**, sudah disertakan di `src/lib/`.
+
+## Instalasi dan menjalankan
+
+### IntelliJ IDEA
+
+1. Buka folder proyek dan pilih SDK 21 atau lebih baru.
+2. Klik kanan folder `src`, lalu **Mark Directory as > Sources Root**.
+3. (Opsional) Tambahkan `src/lib/mysql-connector-j-26.7.0.jar` lewat **File > Project Structure > Libraries**.
+4. Jalankan `src/Main.java`.
+
+### Terminal
+
+```bash
+javac -d out $(find src -name '*.java')
+cp -r src/assets out/
+java -cp "out:src/lib/mysql-connector-j-26.7.0.jar" Main   # di Windows pakai ; bukan :
+```
+
+Bila driver tidak ada di *classpath*, aplikasi mencarinya sendiri di `.`, `lib`, dan `src/lib`.
+
+## Basis data
+
+Skor disimpan di MySQL/MariaDB lewat JDBC. Tanpa driver atau tanpa server, game tetap bisa dimainkan; layar utama menampilkan pesan dan skor tidak tersimpan.
+
+1. Jalankan MySQL (di XAMPP: **Start** pada modul MySQL).
+2. Pengaturan koneksi ada di `DbConfig`: `jdbc:mysql://localhost:3306/dbecowarrior`, user `root`, tanpa password (bawaan XAMPP). Ubah konstanta itu bila konfigurasimu berbeda.
+3. Database `dbecowarrior` dan tabel `tachievement` dibuat otomatis saat pertama dipakai.
+
+| Kolom | Isi |
+|---|---|
+| `username` | Nama pemain (kunci utama, maksimal 20 karakter) |
+| `destroyer` | Jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD) |
+| `fire` | Jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD) |
+| `achievement` | Sisa Achievement saat permainan berakhir |
+
+Di setiap akhir permainan (Game Over, selesai, atau keluar ke menu lewat menu jeda), hasilnya **ditambahkan** ke baris pemain itu sehingga terus terakumulasi. Operasi basis data berjalan di thread terpisah agar tampilan tidak tersendat.
+
+## Arsitektur
+
+Proyek memakai pola **Model-View-Presenter** dengan batas yang tegas.
+
+| Lapisan | Tanggung jawab | Aturan |
 |---|---|---|
-| `MENU_MUSIC` | `backsound.wav` | hanya di layar utama |
-| `GAME_MUSIC` | `InGame_Backsound.wav` | sejak Mulai ditekan sampai kembali ke layar utama |
-| `ATTACK` | `attack_sound.wav` | dokter memberikan serangan |
-| `MARK` | `marking_sound.wav` | musuh meninggalkan impact |
+| **Model** (`model`) | Keadaan dan aturan: dokter, musuh, wave, impact, skor, penyimpanan | Tidak mengenal Swing/AWT |
+| **View** (`view`) | Menggambar, suara, dan meneruskan input | Tidak berisi aturan game |
+| **Presenter** (`presenter`) | Game loop 60 FPS dan orkestrasi model dengan view | Bicara ke view lewat `GameView` |
 
-Kedua musik **fade-in** selama 2 detik (`SoundPlayer.FADE_IN_MS`) dan berganti dengan fade-out 0,5 detik. Volume tiap suara diatur di `SoundPlayer` (`MUSIC_GAIN_DB` dan tabel `SPECS`). Efek `ATTACK` dan `MARK` dimainkan dengan variasi pitch acak yang tidak berulang berturut-turut di sekitar pitch dasar tiap tipe dokter (`TIPE_1` sampai `TIPE_3`) dan jenis musuh (`BAKTERI`, `VIRUS`, `IMPOSTOR`).
+Beberapa keputusan desain:
 
-| Dokter | Sprite | Biaya | Damage | HP |
-|---|---|---|---|---|
-| Tipe 1 | Doctor_ver1 | 50 (membuat) | 25 | 160 |
-| Tipe 2 | Doctor_ver2 | 75 (upgrade dari Tipe 1) | 45 | 240 |
-| Tipe 3 | Doctor_ver3 | 125 (upgrade dari Tipe 2) | 80 | 340 |
+- **Game loop** berjalan di thread daemon pada 60 FPS. Akses ke `GameWorld` dikunci dengan `synchronized (world)`, baik dari loop maupun dari thread Swing.
+- **Penyimpanan skor** lewat antarmuka `AchievementRepository`. Implementasi MySQL-nya (`MysqlAchievementRepository`) bisa diganti, misalnya dengan repositori palsu untuk pengujian.
+- **Angka keseimbangan** terpusat di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`.
+- **Kanvas logis** berukuran tetap, lalu diskalakan ke jendela; koordinat mouse dikembalikan ke koordinat logis.
 
-`attack.png` adalah serangan dokter, `impact.png` adalah jejak yang ditinggalkan musuh.
-1 unit = 1 piksel sprite asli (lihat `Arena.UNIT`).
-Bayangan digambar di bawah kaki: pusat elips 5,5 piksel sprite lebih rendah dari pusat sprite dokter, dan 13 piksel sprite di bawah pusat sprite musuh (`DOCTOR_Y`, `VIRUS_Y`, `OPACITY` di `ShadowPainter`).
-Angka keseimbangan ada di `DoctorType`, `VirusType`, `WaveManager`, dan `GameWorld.IMPACT_LIMIT`. Pengali musuh per wave dan stage (`WAVE_SCALE`, `STAGE_FACTOR`) ada di `WaveManager`.
+## Struktur proyek
 
-## Struktur
-- `src/model` - data dan aturan game
-- `src/view` - tampilan Swing, aset, suara, input
-- `src/presenter` - game loop 60 FPS, tabrakan, orkestrasi
-- `src/assets` - sprite, background, suara (`InGame_Backsound`, `attack_sound`, `marking_sound` sudah dipotong bagian hening di akhirnya), dan font (Press Start 2P, lisensi OFL di `src/assets/fonts/OFL.txt`)
-- `aset` - file sumber Aseprite
+```
+.
+├── src/
+│   ├── Main.java            Titik masuk aplikasi
+│   ├── model/               Data dan aturan game, repositori skor
+│   ├── view/                Tampilan Swing, aset, suara, input
+│   ├── presenter/           Game loop dan alur permainan
+│   ├── assets/              Sprite, latar, suara, font
+│   └── lib/                 MySQL Connector/J
+├── aset/                    File sumber Aseprite
+└── docs/screenshots/        Tangkapan layar untuk README
+```
+
+## Pengujian
+
+Proyek belum memakai kerangka pengujian otomatis di dalam repositori. Perilaku diperiksa dengan skrip uji terpisah yang menjalankan game di layar virtual dan menggerakkan input memakai `java.awt.Robot`, serta simulasi bot untuk menilai keseimbangan stage.
+
+## Kredit dan lisensi
+
+- **Pembuat:** Mohammad Arya Dhinata.
+- **Sprite, latar, dan suara:** aset proyek ini (`aset/` dan `src/assets/`).
+- **Font:** [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) oleh The Press Start 2P Project Authors, lisensi SIL Open Font License 1.1 (`src/assets/fonts/OFL.txt`).
+- **Driver basis data:** MySQL Connector/J, lisensi GPLv2 dengan FOSS License Exception.
+
+Lisensi proyek ini belum ditetapkan.

@@ -15,31 +15,44 @@ import java.util.List;
  * titik tengah sprite. Dipanggil sekali per frame (60 FPS).
  */
 public class HomeScene {
+    /** Lebar layar logis dalam piksel; sama dengan lebar arena. */
     public static final int WIDTH = Arena.WIDTH;
     /** Titik tengah sprite pada satu-satunya garis jalan. */
     public static final int GROUND_Y = 588;
 
     /** Musuh berjalan keluar layar sejauh ini sebelum menghilang. */
     private static final double OFFSCREEN = 80;
+    /** Batas kiri dan kanan gerak dokter, dalam piksel; dokter tidak pernah keluar layar. */
     private static final double DOCTOR_MIN_X = 56;
+    /** Batas kanan gerak dokter (piksel). */
     private static final double DOCTOR_MAX_X = WIDTH - 56;
     /** Posisi tiap dokter terhadap pusat kerumunan: rapat sehingga saling tumpang tindih. */
     private static final double[] DOCTOR_OFFSET = {-34, 0, 34};
+    /**
+     * Seberapa cepat tiap dokter mengejar posisinya dalam kerumunan (bagian selisih per frame).
+     */
     private static final double[] DOCTOR_FOLLOW = {0.10, 0.14, 0.12};
+    /** Kecepatan maksimum kerumunan dokter, piksel per frame. */
     private static final double DOCTOR_SPEED = 2.8;
+    /** Bagian selisih ke target yang ditempuh pusat kerumunan tiap frame. */
     private static final double CLUSTER_GAIN = 0.05;
     /** Musuh kabur bila ada dokter lebih dekat dari ini. */
     private static final double SCARE_DISTANCE = 170;
     /** Per jenis musuh (urutan VirusType); lari kabur lebih cepat dari dokter. */
     private static final double[] WALK_SPEED = {1.7, 2.1, 1.4};
+    /** Kecepatan lari musuh saat kabur, piksel per frame, menurut urutan {@link VirusType}. */
     private static final double[] FLEE_SPEED = {4.4, 4.8, 4.2};
+    /** Frame kemunculan pertama tiap musuh, supaya tidak muncul bersamaan. */
     private static final int[] FIRST_APPEAR = {40, 190, 340};
+    /** Jeda musuh yang sudah keluar layar sebelum muncul lagi, dalam frame. */
     private static final int RESPAWN_DELAY = 80;
     /** Musuh baru menunggu bila musuh lain masih sedekat ini dari titik munculnya. */
     private static final double ENTRY_CLEARANCE = 260;
     /** Musuh yang akan berpapasan dengan musuh lain pada jarak ini melompatinya. */
     private static final double JUMP_TRIGGER = 120;
+    /** Lama satu lompatan, dalam frame. */
     private static final int JUMP_FRAMES = 36;
+    /** Tinggi puncak lompatan, dalam piksel. */
     private static final double JUMP_HEIGHT = 64;
 
     /** Satu karakter di garis jalan: dokter atau musuh. */
@@ -47,18 +60,31 @@ public class HomeScene {
         private final DoctorType doctorType;
         private final VirusType virusType;
         private final int index;
+        /** Pergeseran fase pantulan agar tiap karakter tidak memantul serempak. */
         private final double phase;
+        /** Posisi horizontal pusat sprite, dalam piksel. */
         private double x;
+        /**
+         * Kecepatan horizontal pada frame terakhir; dipakai untuk arah hadap dan animasi jalan.
+         */
         private double velocityX;
         private boolean facingRight;
+        /** Penghitung frame lokal untuk animasi karakter ini. */
         private int tick;
         // Khusus musuh.
         private boolean visible = true;
         private boolean fleeing;
+        /** Arah jalan musuh: 1 ke kanan, -1 ke kiri. */
         private int direction;
+        /** Sisa frame musuh di luar layar sebelum boleh muncul lagi. */
         private int hiddenTimer;
+        /** Frame lompatan berjalan; 0 bila tidak sedang melompat. */
         private int jumpTick;
 
+        /**
+         * Karakter di garis jalan; salah satu dari {@code doctorType} atau {@code virusType}
+         * berisi null.
+         */
         private Runner(DoctorType doctorType, VirusType virusType, int index, double x) {
             this.doctorType = doctorType;
             this.virusType = virusType;
@@ -67,18 +93,22 @@ public class HomeScene {
             this.x = x;
         }
 
+        /** True untuk dokter, false untuk musuh. */
         public boolean isDoctor() {
             return doctorType != null;
         }
 
+        /** Tipe dokter, atau null bila karakter ini musuh. */
         public DoctorType getDoctorType() {
             return doctorType;
         }
 
+        /** Jenis musuh, atau null bila karakter ini dokter. */
         public VirusType getVirusType() {
             return virusType;
         }
 
+        /** Posisi horizontal pusat sprite, dalam piksel. */
         public double getX() {
             return x;
         }
@@ -93,6 +123,7 @@ public class HomeScene {
             return visible;
         }
 
+        /** True bila musuh sedang kabur dari dokter. */
         public boolean isFleeing() {
             return fleeing;
         }
@@ -111,25 +142,34 @@ public class HomeScene {
                     : Math.abs(Math.sin(tick * 0.12 + phase)) * 12;
         }
 
+        /** True bila karakter menghadap ke kanan. */
         public boolean isFacingRight() {
             return facingRight;
         }
 
+        /** True bila kecepatan cukup besar untuk memakai animasi berjalan. */
         public boolean isMoving() {
             return Math.abs(velocityX) > 0.4;
         }
 
+        /** Penghitung frame lokal untuk memilih frame animasi. */
         public int getTick() {
             return tick;
         }
     }
 
+    /** Jumlah frame sejak animasi dimulai. */
     private long frame;
+    /** Pusat kerumunan dokter, dalam piksel; bergerak menuju musuh terdekat. */
     private double clusterX = WIDTH / 2.0;
+    /** Semua karakter, musuh lebih dulu agar dokter digambar di depannya. */
     private final List<Runner> runners = new ArrayList<>();
+    /** Tiga dokter, satu untuk tiap tipe. */
     private final List<Runner> doctors = new ArrayList<>();
+    /** Tiga musuh, satu untuk tiap jenis. */
     private final List<Runner> enemies = new ArrayList<>();
 
+    /** Menyiapkan tiga dokter di tengah dan tiga musuh yang menunggu giliran muncul. */
     public HomeScene() {
         for (int i = 0; i < DoctorType.values().length; i++) {
             doctors.add(new Runner(DoctorType.values()[i], null, i, clusterX + DOCTOR_OFFSET[i]));
@@ -155,6 +195,7 @@ public class HomeScene {
         return frame;
     }
 
+    /** Memajukan animasi satu frame; dipanggil presenter 60 kali per detik. */
     public void update() {
         frame++;
         for (Runner enemy : enemies) {
@@ -165,6 +206,10 @@ public class HomeScene {
 
     // ---------------- Musuh ----------------
 
+    /**
+     * Memperbarui satu musuh: menunggu giliran, berjalan, kabur dari dokter, melompat, atau
+     * keluar layar.
+     */
     private void moveEnemy(Runner enemy) {
         enemy.tick++;
         if (!enemy.visible) {
@@ -225,6 +270,9 @@ public class HomeScene {
         enemy.fleeing = false;
     }
 
+    /**
+     * True bila tidak ada musuh lain yang masih terlalu dekat dengan titik muncul {@code enemy}.
+     */
     private boolean entryIsClear(Runner enemy) {
         double entryX = enemy.direction > 0 ? -OFFSCREEN : WIDTH + OFFSCREEN;
         for (Runner other : enemies) {
@@ -235,6 +283,7 @@ public class HomeScene {
         return true;
     }
 
+    /** Dokter yang paling dekat secara horizontal dengan koordinat {@code x}. */
     private Runner nearestDoctor(double x) {
         Runner best = doctors.get(0);
         for (Runner doctor : doctors) {
@@ -247,6 +296,9 @@ public class HomeScene {
 
     // ---------------- Dokter ----------------
 
+    /**
+     * Menggerakkan kerumunan dokter menuju musuh terdekat, atau kembali ke tengah bila tidak ada.
+     */
     private void moveDoctors() {
         Runner target = nearestApproachableEnemy();
         // Tanpa musuh yang bisa dihampiri, kerumunan kembali pelan-pelan ke tengah.

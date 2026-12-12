@@ -11,21 +11,28 @@ import java.awt.Graphics2D;
  * dimulai, dan banner singkat saat wave berganti. Hanya menggambar.
  */
 public class HeroBanner {
+    /** Warna emas untuk garis dan teks "WAVE". */
     private static final Color GOLD = new Color(255, 214, 80);
+    /** Warna bayangan teks. */
     private static final Color SHADOW = new Color(0, 0, 0, 200);
     /** Frame di mana pop-up dimulai dan berakhir pada animasi pembuka. */
     private static final int STAGE_POP_START = 15;
     private static final int STAGE_POP_END = 45;
     private static final int WAVE_POP_START = 80;
     private static final int WAVE_POP_END = 110;
+    /** Lama pemudaran di akhir animasi, dalam frame. */
     private static final int FADE_OUT = 50;
 
     private final int width;
     private final int height;
+    /** Font teks "STAGE n". */
     private final Font stageFont;
+    /** Font teks "WAVE n/3" pada animasi pembuka. */
     private final Font waveFont;
+    /** Font banner wave di tengah stage. */
     private final Font bannerFont;
 
+    /** Banner untuk layar berukuran {@code width} x {@code height} piksel. */
     public HeroBanner(AssetLoader assets, int width, int height) {
         this.width = width;
         this.height = height;
@@ -72,11 +79,13 @@ public class HeroBanner {
         g2.dispose();
     }
 
+    /** Opasitas 1.0 sampai 0.0: penuh sampai {@link #FADE_OUT} frame terakhir, lalu memudar. */
     private static double fade(int age, int total) {
         int fadeStart = total - FADE_OUT;
         return age < fadeStart ? 1.0 : Math.max(0.0, (total - age) / (double) FADE_OUT);
     }
 
+    /** Kemajuan 0.0-1.0 dari {@code start} ke {@code end}, dijepit di kedua ujung. */
     private static double progress(int age, int start, int end) {
         return Math.max(0.0, Math.min(1.0, (age - start) / (double) (end - start)));
     }
@@ -89,6 +98,10 @@ public class HeroBanner {
         return 1 + c3 * u * u * u + c1 * u * u;
     }
 
+    /**
+     * Menggambar teks yang memantul masuk di tengah layar pada {@code centerY}; tidak menggambar
+     * bila belum mulai atau sudah transparan.
+     */
     private void drawPop(Graphics2D g, String text, Font font, Color color,
                          int centerY, double progress, double alpha) {
         if (progress <= 0 || alpha <= 0) {
@@ -111,6 +124,7 @@ public class HeroBanner {
         g2.dispose();
     }
 
+    /** Warna yang sama dengan opasitas {@code alpha} (0.0-1.0). */
     private static Color withAlpha(Color color, double alpha) {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(),
                 (int) (255 * Math.max(0, Math.min(1, alpha))));

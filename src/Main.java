@@ -17,7 +17,19 @@ import view.SoundPlayer;
 
 import javax.swing.SwingUtilities;
 
+/**
+ * Titik masuk aplikasi. Merakit model, view, dan presenter (MVP), lalu menampilkan jendela.
+ *
+ * <p>Seluruh perakitan berjalan di Event Dispatch Thread karena membuat komponen Swing.
+ * Thread game loop dan thread I/O basis data baru dibuat kemudian oleh
+ * {@link GamePresenter}.
+ */
 public class Main {
+    /**
+     * Membuat dan menampilkan permainan.
+     *
+     * @param args tidak dipakai
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             GameWorld world = new GameWorld();
@@ -25,7 +37,9 @@ public class Main {
             SoundPlayer sound = new SoundPlayer();
             GamePanel panel = new GamePanel(world, new AssetLoader(), sound);
             MainFrame frame = new MainFrame(panel, sound);
-            // Tabel tachievement di MySQL lewat JDBC (pengaturan koneksi di DbConfig).
+            // Achievement disimpan di tabel tachievement (MySQL, lewat JDBC); pengaturan koneksi
+            // ada di DbConfig. Bila MySQL tidak tersedia, game tetap berjalan dan hanya
+            // menampilkan notifikasi.
             MysqlAchievementRepository achievements =
                     new MysqlAchievementRepository(DbConfig.defaults());
             GamePresenter presenter = new GamePresenter(world, waveManager, panel, achievements);

@@ -14,29 +14,41 @@ import java.awt.Rectangle;
  * Hanya menyimpan teks dan fokus; keyboard disalurkan oleh GamePanel.
  */
 public class UsernameField {
+    /** Area kolom isian. */
     private final Rectangle bounds;
+    /** Font teks isian. */
     private final Font font;
+    /** Isi kolom; selalu lolos {@link model.Username#isAllowed}. */
     private final StringBuilder text = new StringBuilder();
+    /** True bila kolom punya fokus: ketikan masuk ke sini dan tanda sisip berkedip. */
     private boolean active = true;
 
+    /** Kolom isian pada area {@code bounds} dengan font {@code font}; aktif sejak awal. */
     public UsernameField(Rectangle bounds, Font font) {
         this.bounds = bounds;
         this.font = font;
     }
 
+    /** Teks yang sedang diketik. */
     public String getText() {
         return text.toString();
     }
 
+    /**
+     * Mengganti isi dengan {@code value} yang sudah dinormalkan lewat {@link
+     * model.Username#normalize}.
+     */
     public void setText(String value) {
         text.setLength(0);
         text.append(Username.normalize(value));
     }
 
+    /** True bila kolom sedang memegang fokus. */
     public boolean isActive() {
         return active;
     }
 
+    /** Memberi atau melepas fokus. */
     public void setActive(boolean active) {
         this.active = active;
     }
@@ -53,12 +65,17 @@ public class UsernameField {
         }
     }
 
+    /** Menghapus satu karakter terakhir bila ada. */
     public void backspace() {
         if (text.length() > 0) {
             text.setLength(text.length() - 1);
         }
     }
 
+    /**
+     * Menggambar bingkai, teks, dan tanda sisip yang berkedip tiap 0,5 detik; saat kosong dan
+     * tidak aktif tampil petunjuk.
+     */
     public void draw(Graphics2D g) {
         g.setColor(active ? Ui.GOLD : new Color(120, 126, 150));
         g.fillRect(bounds.x - 3, bounds.y - 3, bounds.width + 6, bounds.height + 6);

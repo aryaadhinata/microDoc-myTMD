@@ -19,27 +19,41 @@ import java.util.List;
  * Hanya menggambar dan membaca masukan; tanpa logika game.
  */
 public class HomeScreen {
+    /** Aksi yang diminta pemain di layar utama; {@code NONE} bila klik tidak mengenai tombol. */
     public enum Action { NONE, START, QUIT }
 
+    /** Tampilan yang sedang terbuka: menu utama, Bantuan, atau Kredit. */
     private enum Screen { MAIN, HELP, CREDIT }
 
+    /** Label tombol menu, berurutan dari atas. */
     private static final String[] LABELS = {"Mulai", "Bantuan", "Kredit", "Keluar"};
+    /** Ukuran dan jarak tombol menu di sisi kanan, dalam piksel. */
     private static final int BUTTON_WIDTH = 300;
     private static final int BUTTON_HEIGHT = 48;
     private static final int BUTTON_GAP = 12;
+    /** Tepi atas tombol pertama, dalam piksel. */
     private static final int BUTTON_TOP = 196;
+    /** Tepi kiri panel username dan tabel, dalam piksel. */
     private static final int LEFT_X = 48;
+    /** Lebar isi panel username dan tabel, dalam piksel. */
     private static final int PANEL_WIDTH = 560;
+    /** Tepi atas kolom username, dalam piksel. */
     private static final int FIELD_Y = 192;
+    /** Tepi atas tabel achievement, dalam piksel. */
     private static final int TABLE_Y = 250;
+    /** Ukuran sprite saat digambar, dalam piksel. */
     private static final int SPRITE = ShadowPainter.SPRITE;
+    /** Warna kata "Doc" pada logo. */
     private static final Color RED = new Color(235, 70, 70);
+    /** Warna tulisan splash "myTMD". */
     private static final Color SPLASH_COLOR = new Color(255, 240, 60);
+    /** Teks splash pada logo. */
     private static final String SPLASH = "myTMD";
 
     private final AssetLoader assets;
     private final int width;
     private final int height;
+    /** Latar rontgen yang bergerak mengikuti frame animasi. */
     private final XrayBackground background;
     private final InfoScreen help;
     private final InfoScreen credits;
@@ -48,11 +62,19 @@ public class HomeScreen {
     private final Font buttonFont;
     private final Font labelFont;
     private final Font noticeFont;
+    /** Kolom isian username. */
     private final UsernameField username;
+    /** Tabel isi tachievement. */
     private final AchievementTable table;
+    /**
+     * Pesan di bawah tabel (mis. basis data tidak terhubung); kosong bila tidak ada. {@code
+     * volatile} karena diisi dari thread basis data.
+     */
     private volatile String notice = "";
+    /** Tampilan yang sedang terbuka. */
     private Screen screen = Screen.MAIN;
 
+    /** Layar utama untuk layar berukuran {@code width} x {@code height} piksel. */
     public HomeScreen(AssetLoader assets, int width, int height) {
         this.assets = assets;
         this.width = width;
@@ -74,6 +96,7 @@ public class HomeScreen {
 
     // ---------------- Username dan tabel achievement ----------------
 
+    /** Username yang sedang diketik. */
     public String getUsername() {
         return username.getText();
     }
@@ -83,6 +106,9 @@ public class HomeScreen {
         return screen == Screen.MAIN && username.isActive();
     }
 
+    /**
+     * Mengetikkan karakter ke kolom username; menghapus pesan "Isi username" yang sedang tampil.
+     */
     public void type(char c) {
         if (notice.startsWith("Isi username")) {
             notice = "";
@@ -90,6 +116,7 @@ public class HomeScreen {
         username.type(c);
     }
 
+    /** Menghapus satu karakter terakhir di kolom username. */
     public void backspace() {
         username.backspace();
     }
@@ -109,6 +136,7 @@ public class HomeScreen {
         table.setRows(rows);
     }
 
+    /** Menampilkan pesan di bawah tabel; null atau kosong menghapusnya. */
     public void setNotice(String message) {
         notice = message == null ? "" : message;
     }
@@ -138,6 +166,11 @@ public class HomeScreen {
         return false;
     }
 
+    /**
+     * Memproses klik: kolom username, baris tabel, tombol menu, atau tombol Kembali di
+     * Bantuan/Kredit.
+     * @return aksi yang diminta; {@code NONE} bila tidak ada
+     */
     public Action click(Point p) {
         switch (screen) {
             case HELP -> {
@@ -171,6 +204,10 @@ public class HomeScreen {
         return Action.NONE;
     }
 
+    /**
+     * Menggambar latar, animasi dokter dan musuh, lalu menu atau layar Bantuan/Kredit.
+     * @param hover posisi kursor untuk efek sorot, atau null
+     */
     public void draw(Graphics2D g, HomeScene scene, Point hover) {
         background.draw(g, scene.getFrame());
         drawRunners(g, scene);
@@ -185,6 +222,7 @@ public class HomeScreen {
 
     // ---------------- Menu ----------------
 
+    /** Menggambar logo, tombol, panel username, tabel, dan pesan. */
     private void drawMenu(Graphics2D g, Point hover, long frame) {
         drawLogo(g, frame);
 
@@ -250,6 +288,7 @@ public class HomeScreen {
         splash.dispose();
     }
 
+    /** Area tombol menu ke-{@code index}, dihitung dari 0. */
     private Rectangle button(int index) {
         return new Rectangle(width - LEFT_X - BUTTON_WIDTH,
                 BUTTON_TOP + index * (BUTTON_HEIGHT + BUTTON_GAP), BUTTON_WIDTH, BUTTON_HEIGHT);
@@ -266,6 +305,10 @@ public class HomeScreen {
         }
     }
 
+    /**
+     * Menggambar satu karakter dengan bayangannya; bayangan mengecil dan memudar saat karakter
+     * melompat.
+     */
     private void drawRunner(Graphics2D g, HomeScene.Runner runner) {
         int x = (int) Math.round(runner.getX()) - SPRITE / 2;
         int groundY = (int) Math.round(runner.getGroundY()) - SPRITE / 2;

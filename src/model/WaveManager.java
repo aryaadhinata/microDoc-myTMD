@@ -8,19 +8,30 @@ import java.util.Random;
 
 /** Mengatur jadwal 3 wave pada setiap stage. */
 public class WaveManager {
+    /** Jumlah wave dalam satu stage. */
     public static final int MAX_WAVE = 3;
 
+    /**
+     * Jeda sebelum musuh pertama muncul setelah stage dimulai, dalam frame (60 frame = 1 detik).
+     */
     private static final int FIRST_DELAY = 300;
+    /** Jeda setelah wave habis sebelum wave berikutnya dimulai, dalam frame. */
     private static final int WAVE_BREAK = 180;
+    /**
+     * Berapa kali dicoba mencari titik muncul yang cukup jauh dari karakter lain dalam satu
+     * frame.
+     */
     private static final int SPAWN_ATTEMPTS = 30;
 
     // Jumlah musuh per wave: {bakteri, virus, impostor}.
     // Wave 1 didominasi bakteri, wave 2 virus, wave 3 impostor; tiap wave lebih banyak.
+    /** Komposisi musuh per wave; lihat komentar di atasnya. */
     private static final int[][] COMPOSITION = {
             {7, 2, 0},
             {3, 7, 2},
             {2, 4, 9}
     };
+    /** Jeda antarkemunculan musuh pada wave 1, 2, dan 3, dalam frame. */
     private static final int[] SPAWN_INTERVAL = {150, 120, 100};
     /**
      * Pengali kekuatan musuh per wave. Nilainya sama di setiap stage (konstan);
@@ -34,23 +45,36 @@ public class WaveManager {
     /** Stage berikutnya dimulai dari wave terakhir stage sebelumnya dikali angka ini. */
     private static final double STAGE_FACTOR = 1.5;
 
+    /**
+     * Sumber acak untuk urutan musuh dan titik muncul; bisa diberi benih agar pengujian dapat
+     * diulang.
+     */
     private final Random random;
+    /** Antrean musuh wave berjalan yang belum dimunculkan. */
     private final ArrayDeque<VirusType> queue = new ArrayDeque<>();
+    /** Nomor stage berjalan, mulai dari 1. */
     private int stage;
+    /** Nomor wave berjalan, 1 sampai {@link #MAX_WAVE}. */
     private int currentWave;
+    /** Sisa frame sampai musuh berikutnya boleh muncul. */
     private int spawnTimer;
+    /** Sisa frame jeda antarwave setelah semua musuh wave habis. */
     private int breakTimer;
+    /** True setelah wave terakhir habis; {@link #update} berhenti memunculkan musuh. */
     private boolean stageComplete;
 
+    /** Pengatur wave dengan sumber acak baru, langsung di stage 1. */
     public WaveManager() {
         this(new Random());
     }
 
+    /** Pengatur wave dengan sumber acak yang diberikan, langsung di stage 1. */
     public WaveManager(Random random) {
         this.random = random;
         startStage(1);
     }
 
+    /** Memulai stage {@code stage} dari wave 1, dengan jeda awal {@link #FIRST_DELAY}. */
     public void startStage(int stage) {
         this.stage = stage;
         stageComplete = false;
@@ -58,6 +82,7 @@ public class WaveManager {
         spawnTimer = FIRST_DELAY;
     }
 
+    /** Menyusun antrean wave {@code wave} sesuai komposisinya lalu mengacaknya. */
     private void startWave(int wave) {
         currentWave = wave;
         queue.clear();
@@ -123,6 +148,10 @@ public class WaveManager {
         return null;
     }
 
+    /**
+     * True bila {@code virus} berjarak lebih dari {@link Arena#ATTACK_RANGE} dari semua entitas
+     * di {@code others}.
+     */
     private static boolean isFarEnough(Virus virus, List<? extends Entity> others) {
         for (Entity other : others) {
             if (virus.distanceTo(other) <= Arena.ATTACK_RANGE) {
@@ -151,10 +180,12 @@ public class WaveManager {
         return scaleFor(stage, currentWave);
     }
 
+    /** Nomor wave berjalan, 1 sampai {@link #MAX_WAVE}. */
     public int getCurrentWave() {
         return currentWave;
     }
 
+    /** True bila semua wave stage ini sudah habis. */
     public boolean isStageComplete() {
         return stageComplete;
     }

@@ -3,35 +3,58 @@ package model;
 import java.util.Random;
 
 /**
- * Musuh punya dua tujuan: melawan dokter, dan berkeliling peta sambil
+ * Musuh di arena. Musuh punya dua tujuan: melawan dokter, dan berkeliling peta sambil
  * meninggalkan impact. Selama sebuah dokter sibuk melawan musuh lain, musuh
  * yang tidak sedang dilawan fokus membuat impact (lebih cepat).
+ *
+ * <p>Perilaku per jenis diatur oleh {@link VirusType}, sedangkan kekuatan menurut stage dan
+ * wave oleh {@link EnemyScale}. Kelas ini tidak menjatuhkan impact sendiri; presenter
+ * menanyakan {@link #isReadyToDropImpact()} lalu meminta {@link GameWorld#dropImpact(Virus)}.
+ * Dipanggil sekali per frame dengan lock {@link GameWorld}.
  */
 public class Virus extends Entity {
+    /** Sisi hitbox persegi (piksel). */
     public static final int HITBOX_SIZE = 64;
-    /** Lama animasi pop-up saat muncul. Selama itu musuh belum aktif. */
+    /** Lama animasi pop-up saat muncul (frame). Selama itu musuh belum aktif. */
     public static final int SPAWN_DURATION = 90;
     /** Dokter dalam jarak ini (piksel) akan dikejar bila tidak ada yang sibuk. */
     private static final double CHASE_RANGE = 140;
+    /** Jeda dasar antar serangan (frame), sebelum dibagi keagresifan. */
     private static final int ATTACK_INTERVAL = 75;
-    /** Laju penaruhan impact saat fokus (dokter sedang sibuk melawan musuh lain). */
+    /**
+     * Laju penaruhan impact saat fokus (dokter sedang sibuk melawan musuh lain): penghitung
+     * impact berkurang sebanyak ini per frame, dibanding 1 pada keadaan biasa.
+     */
     private static final int FOCUS_RATE = 2;
 
+    /** Jenis musuh. */
     private final VirusType type;
+    /** Pengali stage dan wave untuk musuh ini. */
     private final EnemyScale scale;
+    /** Umur sejak muncul (frame); musuh aktif setelah mencapai {@link #SPAWN_DURATION}. */
     private int spawnAge;
+    /** Sisa jeda sebelum bisa menyerang lagi (frame). */
     private int attackCooldown;
+    /** Hitung mundur menuju penaruhan impact berikutnya (frame); 0 berarti siap. */
     private int impactTimer;
+    /** Titik tujuan berkeliaran (piksel). */
     private double wanderX;
+    /** Titik tujuan berkeliaran (piksel). */
     private double wanderY;
+    /** True bila {@code wanderX} dan {@code wanderY} sudah dipilih. */
     private boolean hasWanderPoint;
+    /** True bila musuh tidak punya lawan dekat karena dokter sedang sibuk. */
     private boolean focused;
 
+    /** Membuat musuh dengan stat dasar jenisnya, tanpa pengali stage atau wave. */
     public Virus(VirusType type, double centerX, double centerY, int hp) {
         this(type, centerX, centerY, hp, EnemyScale.NONE);
     }
 
     /**
+     * Awal serangan dan penaruhan impact pertama dibuat lebih cepat daripada siklus penuh
+     * (setengah dan sepertiga interval) agar musuh tidak diam saat baru aktif.
+     *
      * @param hp    HP awal (sudah termasuk pengali HP)
      * @param scale pengali stage dan wave: kecepatan, damage, dan keagresifan
      *              (serangan serta penaruhan impact lebih sering, jarak kejar
@@ -46,11 +69,15 @@ public class Virus extends Entity {
     }
 
     /**
-     * Satu frame.
+     * Satu frame. Selama pop-up hanya umur yang bertambah. Setelah itu musuh melawan
+     * {@code attacker}; bila tidak ada, ia mengejar {@code nearest} yang cukup dekat
+     * (kecuali sedang {@code distracted} dan jenisnya bukan pemburu gigih); selain itu ia
+     * berkeliling dan menghitung mundur untuk impact.
      *
      * @param attacker dokter yang sedang menyerang musuh ini (dilawan balik), atau null
      * @param nearest  dokter terdekat, atau null
      * @param distracted true bila ada dokter yang sedang sibuk melawan musuh
+     * @param random   sumber acak untuk titik berkeliling
      */
     public void update(Doctor attacker, Doctor nearest, boolean distracted, Random random) {
         if (isSpawning()) {
@@ -74,6 +101,7 @@ public class Virus extends Entity {
         makeImpact(random);
     }
 
+    /** Mendekati lawan; menyerang bila sudah dalam jangkauan dan cooldown habis. */
     private void fight(Doctor foe) {
         hasWanderPoint = false;
         if (!isInAttackRange(foe)) {
@@ -99,18 +127,22 @@ public class Virus extends Entity {
         }
     }
 
+    /** Jarak kejar efektif (piksel antar tepi hitbox). */
     private double chaseRange() {
         return CHASE_RANGE * type.getChaseFactor() * scale.aggression();
     }
 
+    /** Jeda antar serangan efektif (frame); minimal 1. */
     private int attackInterval() {
         return Math.max(1, (int) (ATTACK_INTERVAL / scale.aggression()));
     }
 
+    /** Jeda antar penaruhan impact efektif (frame); minimal 1. */
     private int impactInterval() {
         return Math.max(1, (int) (type.getImpactInterval() / scale.aggression()));
     }
 
+    /** True selama animasi pop-up masih berjalan; musuh belum bisa bergerak atau diserang. */
     public boolean isSpawning() {
         return spawnAge < SPAWN_DURATION;
     }
@@ -120,22 +152,27 @@ public class Virus extends Entity {
         return Math.min(1.0, spawnAge / (double) SPAWN_DURATION);
     }
 
+    /** True bila sudah aktif dan penghitung impact habis. */
     public boolean isReadyToDropImpact() {
         return !isSpawning() && impactTimer == 0;
     }
 
+    /** Memulai hitungan impact berikutnya; dipanggil setelah impact berhasil dijatuhkan. */
     public void resetImpactTimer() {
         impactTimer = impactInterval();
     }
 
+    /** True bila pada frame terakhir musuh sedang fokus membuat impact (bukan melawan dokter). */
     public boolean isFocusedOnImpact() {
         return focused;
     }
 
+    /** Jenis musuh. */
     public VirusType getType() {
         return type;
     }
 
+    /** Pengali keagresifan stage dan wave yang berlaku pada musuh ini. */
     public double getAggression() {
         return scale.aggression();
     }
@@ -150,6 +187,7 @@ public class Virus extends Entity {
         return (int) Math.round(type.getDamage() * scale.damage());
     }
 
+    /** Poin Achievement yang didapat pemain saat musuh ini dilumpuhkan. */
     public int getAchievementReward() {
         return type.getAchievementReward();
     }

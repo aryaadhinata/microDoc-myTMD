@@ -11,6 +11,7 @@ public enum SoundCue {
     /** Musuh meninggalkan impact di peta. */
     MARK(false);
 
+    /** True bila berupa musik latar, bukan efek. */
     private final boolean music;
 
     SoundCue(boolean music) {
