@@ -16,7 +16,9 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Layar utama: latar rontgen, kolom username dan tabel achievement (tachievement)
@@ -57,6 +59,8 @@ public class HomeScreen {
     private static final String SPLASH = "myTMD";
 
     private final AssetLoader assets;
+    /** Ruang kosong di bawah kaki per karakter (piksel layar); lihat {@link #footInset}. */
+    private final Map<String, Integer> footInsets = new HashMap<>();
     private final int width;
     private final int height;
     /** Latar rontgen yang bergerak mengikuti frame animasi. */
@@ -317,7 +321,9 @@ public class HomeScreen {
      */
     private void drawRunner(Graphics2D g, HomeScene.Runner runner) {
         int x = (int) Math.round(runner.getX()) - SPRITE / 2;
-        int groundY = (int) Math.round(runner.getGroundY()) - SPRITE / 2;
+        // Piksel terbawah sprite tepat di garis tanah: frame sprite punya ruang kosong di
+        // bawah kaki yang berbeda tiap karakter, jadi frame digeser turun sebesar ruang itu.
+        int groundY = (int) Math.round(runner.getGroundY()) - SPRITE + footInset(runner);
         double height = runner.getHeight();
         // Bayangan tetap di lantai; makin tinggi karakter, makin kecil dan pudar.
         double lift = Math.min(1, height / 80.0);
@@ -332,6 +338,42 @@ public class HomeScreen {
             BufferedImage[] frames = assets.virus(runner.getVirusType());
             g.drawImage(frames[(runner.getTick() / 15) % frames.length], x, y, SPRITE, SPRITE, null);
         }
+    }
+
+    /**
+     * Ruang kosong di bawah kaki karakter pada tampilan layar (piksel): jarak dari dasar frame
+     * ke piksel tak transparan terbawah di antara frame yang dipakai. Diukur sekali per
+     * karakter lalu disimpan.
+     */
+    private int footInset(HomeScene.Runner runner) {
+        String key = runner.isDoctor() ? "d" + runner.getDoctorType() : "v" + runner.getVirusType();
+        return footInsets.computeIfAbsent(key, k -> {
+            BufferedImage[] frames = runner.isDoctor()
+                    ? assets.doctor(runner.getDoctorType()) : assets.virus(runner.getVirusType());
+            // Dokter memakai frame 0-3 (diam) dan 7-8 (lari); musuh memakai semua frame.
+            List<Integer> used = runner.isDoctor() ? List.of(0, 1, 2, 3, 7, 8) : null;
+            int lowest = -1;
+            int frameHeight = frames[0].getHeight();
+            for (int i = 0; i < frames.length; i++) {
+                if (used != null && !used.contains(i)) {
+                    continue;
+                }
+                lowest = Math.max(lowest, lowestOpaqueRow(frames[i]));
+            }
+            return lowest < 0 ? 0 : (frameHeight - 1 - lowest) * SPRITE / frameHeight;
+        });
+    }
+
+    /** Baris terbawah yang punya piksel tak transparan, atau -1 bila gambar kosong. */
+    private static int lowestOpaqueRow(BufferedImage image) {
+        for (int row = image.getHeight() - 1; row >= 0; row--) {
+            for (int col = 0; col < image.getWidth(); col++) {
+                if ((image.getRGB(col, row) >>> 24) != 0) {
+                    return row;
+                }
+            }
+        }
+        return -1;
     }
 
     /** Sheet dokter: frame 0-3 depan, 7-8 samping kanan; ke kiri dicerminkan. */

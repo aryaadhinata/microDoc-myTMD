@@ -19,8 +19,11 @@ import java.util.List;
 public class HomeScene {
     /** Lebar layar logis dalam piksel; sama dengan lebar arena. */
     public static final int WIDTH = Arena.WIDTH;
-    /** Titik tengah sprite pada satu-satunya garis jalan. */
-    public static final int GROUND_Y = 588;
+    /**
+     * Garis jalan: tepi bawah layar logis (tinggi kanvas game). Piksel terbawah sprite
+     * berpijak tepat di sini, tanpa celah.
+     */
+    public static final int GROUND_Y = 672;
 
     /** Musuh berjalan keluar layar sejauh ini sebelum menghilang. */
     private static final double OFFSCREEN = 80;
@@ -115,7 +118,7 @@ public class HomeScene {
             return x;
         }
 
-        /** Titik tengah sprite saat berpijak. */
+        /** Garis tempat kaki berpijak (tepi bawah layar logis). */
         public double getGroundY() {
             return GROUND_Y;
         }

@@ -7,3 +7,6 @@ out/
 *.iml
 
 # Pengaturan koneksi lokal (berisi password)
+
+# Data lokal pemain (salinan tabel dan skor yang belum terkirim)
+data/

@@ -1,6 +1,7 @@
 package presenter;
 
 import model.persistence.AchievementRepository;
+import model.persistence.AchievementRecord;
 import model.persistence.AchievementStoreException;
 import model.entity.Doctor;
 import model.type.DoctorType;
@@ -14,13 +15,16 @@ import model.world.InfoCard;
 import model.type.SoundCue;
 import model.persistence.Username;
 import model.entity.Virus;
+import model.persistence.SyncReport;
 import model.world.WaveManager;
 import view.GameView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Presenter dalam arsitektur MVP: menjalankan game loop, mengatur alur permainan, dan
@@ -42,6 +46,10 @@ public class GamePresenter implements Runnable {
     private static final int FPS = 60;
     /** Durasi satu frame dalam nanodetik. */
     private static final long FRAME_NANOS = 1_000_000_000L / FPS;
+    /** Lama maksimum menunggu sinkronisasi terakhir saat game ditutup, dalam detik. */
+    private static final int SHUTDOWN_SYNC_SECONDS = 5;
+    /** Tinggi nada suara hantaman musuh; lebih rendah dari serangan dokter agar terasa berat. */
+    private static final float SLAM_PITCH = 0.65f;
 
     /** Model permainan. */
     private final GameWorld world;
@@ -68,6 +76,12 @@ public class GamePresenter implements Runnable {
      * Menjamin satu permainan hanya menyimpan hasilnya sekali. Diakses dengan lock world.
      */
     private boolean resultSaved = true;
+    /**
+     * Peringatan basis data sudah ditampilkan sejak terakhir terhubung. Mencegah jendela
+     * peringatan muncul berulang selama basis data tetap mati. Hanya diakses dari pelaksana
+     * {@link #io}.
+     */
+    private boolean offlineWarned;
 
     /** Suara yang menunggu diputar; {@code pitch} 0 berarti pitch bawaan. */
     private record PendingSound(SoundCue cue, float pitch) { }
@@ -478,14 +492,73 @@ public class GamePresenter implements Runnable {
         loadAchievements();
     }
 
-    /** Memuat seluruh isi tabel untuk layar utama. Berjalan di pelaksana basis data. */
+    /**
+     * Menyelaraskan data dengan basis data lalu memuat isi tabel untuk layar utama. Berjalan di
+     * pelaksana basis data. Bila basis data tidak terjangkau, tabel diisi dari data lokal (bila
+     * repositori punya) dan pemain diberi peringatan satu kali.
+     */
     private void loadAchievements() {
+        SyncReport report = repository.synchronize();
+        List<AchievementRecord> rows;
         try {
-            view.showAchievements(repository.findAll());
-            view.showNotice("");
+            rows = repository.findAll();
         } catch (AchievementStoreException e) {
             view.showNotice("Basis data tidak terhubung. " + e.getMessage());
+            warnOffline(false, e.getMessage());
+            return;
         }
+        view.showAchievements(rows);
+        if (report.online()) {
+            offlineWarned = false;
+            view.showNotice("");
+        } else {
+            view.showNotice("Basis data tidak terhubung. Memakai data lokal.");
+            warnOffline(report.localCopy(), report.detail());
+        }
+    }
+
+    /**
+     * Menampilkan jendela peringatan bila belum ditampilkan sejak terakhir terhubung.
+     *
+     * @param localCopy true bila skor tetap aman di data lokal
+     * @param detail    alasan kegagalan untuk pemain
+     */
+    private void warnOffline(boolean localCopy, String detail) {
+        if (offlineWarned) {
+            return;
+        }
+        offlineWarned = true;
+        StringBuilder message = new StringBuilder("Tidak dapat terhubung ke basis data.");
+        if (detail != null && !detail.isBlank()) {
+            message.append("\n").append(detail);
+        }
+        message.append(localCopy
+                ? "\n\nGame tetap bisa dimainkan. Skor disimpan di data lokal dan dikirim "
+                        + "otomatis saat basis data tersambung."
+                : "\n\nGame tetap bisa dimainkan, tetapi skor tidak akan tersimpan.");
+        view.showDatabaseWarning(message.toString());
+    }
+
+    /**
+     * Dipanggil saat jendela ditutup: menyelaraskan data lokal dengan basis data sekali lagi
+     * (mengirim yang tertunda dan menarik isi terbaru), menunggu paling lama
+     * {@value #SHUTDOWN_SYNC_SECONDS} detik, lalu menghentikan game loop.
+     */
+    public void onShutdown() {
+        CountDownLatch done = new CountDownLatch(1);
+        io.execute(() -> {
+            try {
+                repository.synchronize();
+            } finally {
+                done.countDown();
+            }
+        });
+        try {
+            done.await(SHUTDOWN_SYNC_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        stop();
     }
 
     // ---------------- Suara ----------------
@@ -563,6 +636,9 @@ public class GamePresenter implements Runnable {
             }
             virus.update(world.findAttackerOf(virus), world.findNearestDoctor(virus),
                     distracted, world.getRandom());
+            if (virus.hasJustLanded()) {
+                emit(SoundCue.ATTACK, SLAM_PITCH);
+            }
             if (virus.isReadyToDropImpact() && world.dropImpact(virus)) {
                 virus.resetImpactTimer();
                 emit(SoundCue.MARK, virus.getType().getImpactPitch());

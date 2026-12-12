@@ -61,4 +61,17 @@ public interface AchievementRepository {
      */
     void addResult(String username, int destroyer, int fire, int achievement)
             throws AchievementStoreException;
+
+    /**
+     * Menyelaraskan penyimpanan lokal dengan basis data: data lokal yang belum terkirim
+     * dikirim lebih dulu, lalu isi tabel terbaru ditarik ke lokal. Tidak pernah melempar
+     * pengecualian; kegagalan dilaporkan lewat {@link SyncReport#online()}.
+     *
+     * <p>Bawaan: tidak ada salinan lokal sehingga tidak ada yang perlu diselaraskan.
+     * Repositori yang punya salinan lokal (mis. {@link SyncingAchievementRepository})
+     * menimpanya.
+     */
+    default SyncReport synchronize() {
+        return SyncReport.ONLINE;
+    }
 }

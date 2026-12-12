@@ -19,7 +19,7 @@
 6. [Mekanik permainan](#mekanik-permainan)
 7. [Persyaratan](#persyaratan)
 8. [Instalasi dan menjalankan](#instalasi-dan-menjalankan)
-9. [Basis data](#basis-data)
+9. [Basis data](#basis-data) (termasuk [mode offline](#mode-offline-dan-sinkronisasi))
 10. [Arsitektur](#arsitektur)
 11. [Struktur proyek](#struktur-proyek)
 12. [Pengujian](#pengujian)
@@ -38,7 +38,8 @@ Proyek ini ditulis dengan Java 21 dan Swing, tanpa *engine* atau pustaka game pi
 - **2 stage × 3 wave**, dengan pengali kekuatan musuh per wave dan per stage.
 - **AI berkeliaran**: dokter dan musuh bergerak sendiri; pemain hanya menunjuk sasaran.
 - **Tutorial kontekstual** yang muncul sekali: kekuatan dokter, upgrade pertama (dengan *slow-motion*), dan tiap jenis musuh baru.
-- **Skor tersimpan di MySQL** lewat JDBC, lengkap dengan tabel peringkat di layar utama. Game tetap bisa dimainkan tanpa basis data.
+- **Skor tersimpan di MySQL** lewat JDBC, lengkap dengan tabel peringkat di layar utama.
+- **Mode offline**: bila basis data tidak terjangkau, muncul peringatan, game tetap bisa dimainkan, dan skor disimpan di berkas JSON lokal lalu dikirim otomatis saat basis data tersambung.
 - **Tiga pesan Game Over** sesuai penyebab kekalahan.
 - **Audio**: musik latar dengan *fade*, efek dengan variasi pitch, dan volume utama di menu jeda.
 - Jendela bisa diubah ukurannya; gambar diskalakan dengan rasio tetap.
@@ -58,6 +59,8 @@ Proyek ini ditulis dengan Java 21 dan Swing, tanpa *engine* atau pustaka game pi
 3. **Klik musuh atau impact**. Dokter bebas terdekat akan mendatanginya dan menyerang.
 4. Setiap musuh yang kalah memberi poin **Achievement**. Gunakan poin itu untuk menambah dokter Tipe 1 atau meng-upgrade dokter.
 5. Selesaikan 3 wave di tiap stage. Setelah Stage 2 selesai, permainan tamat.
+
+Saat menyerang, musuh **meloncat ke dokter yang dilawan lalu menghantamnya**; damage jatuh tepat saat musuh mendarat.
 
 Musuh punya dua tujuan: melawan dokter dan berkeliling meninggalkan **impact**. Selama ada dokter yang sibuk melawan satu musuh, musuh lain **fokus membuat impact** dua kali lebih cepat. Satu impact hilang setelah **3 serangan**, tetapi tidak memberi poin.
 
@@ -109,6 +112,8 @@ Angka di atas adalah stat dasar (Stage 1, wave 1).
 
 ### Wave dan stage
 
+Musuh dalam satu wave muncul **berurutan: semua bakteri dulu, lalu virus, lalu impostor**. Virus tidak muncul sebelum bakteri wave itu habis dimunculkan, dan impostor tidak sebelum virus.
+
 | Wave | Bakteri | Virus | Impostor |
 |---|---|---|---|
 | 1 | 7 | 2 | 0 |
@@ -159,7 +164,7 @@ Bila driver tidak ada di *classpath*, aplikasi mencarinya sendiri di `.`, `lib`,
 
 ## Basis data
 
-Skor disimpan di MySQL/MariaDB lewat JDBC. Tanpa driver atau tanpa server, game tetap bisa dimainkan; layar utama menampilkan pesan dan skor tidak tersimpan.
+Skor disimpan di MySQL/MariaDB lewat JDBC. Tanpa driver atau tanpa server, game tetap bisa dimainkan dengan data lokal (lihat [Mode offline](#mode-offline-dan-sinkronisasi)).
 
 1. Jalankan MySQL (di XAMPP: **Start** pada modul MySQL).
 2. Pengaturan koneksi ada di `DbConfig`: `jdbc:mysql://localhost:3306/dbecowarrior`, user `root`, tanpa password (bawaan XAMPP). Ubah konstanta itu bila konfigurasimu berbeda.
@@ -173,6 +178,32 @@ Skor disimpan di MySQL/MariaDB lewat JDBC. Tanpa driver atau tanpa server, game 
 | `achievement` | Sisa Achievement saat permainan berakhir |
 
 Di setiap akhir permainan (Game Over, selesai, atau keluar ke menu lewat menu jeda), hasilnya **ditambahkan** ke baris pemain itu sehingga terus terakumulasi. Operasi basis data berjalan di thread terpisah agar tampilan tidak tersendat.
+
+### Mode offline dan sinkronisasi
+
+Semua data juga disalin ke berkas JSON lokal, `data/achievements.json` (relatif terhadap folder tempat game dijalankan; folder `data/` sudah masuk `.gitignore`). Berkas ini dibuat kosong otomatis saat game pertama dibuka; boleh dihapus atau dibiarkan kosong.
+
+```json
+{
+  "version": 1,
+  "records": [ {"username": "arya", "destroyer": 12, "fire": 3, "achievement": 240} ],
+  "pending": [ {"username": "arya", "destroyer": 2, "fire": 0, "achievement": 45} ]
+}
+```
+
+- `records`: salinan tabel `tachievement` pada sinkronisasi terakhir.
+- `pending`: hasil permainan yang belum terkirim ke basis data.
+
+Alurnya:
+
+| Saat | Yang terjadi |
+|---|---|
+| Game dibuka | Hasil lokal yang tertunda dikirim lebih dulu, lalu isi tabel terbaru ditarik ke lokal. Bila gagal, muncul jendela peringatan sekali, dan tabel diisi dari data lokal. |
+| Tombol Mulai ditekan | Sinkronisasi diulang di latar belakang; game tidak menunggu. Pengiriman berjalan sebelum hasil permainan baru dicatat. |
+| Permainan berakhir | Hasil dicatat ke berkas lokal lebih dulu (selalu berhasil), lalu dikirim ke basis data. |
+| Game ditutup | Sinkronisasi terakhir (kirim yang tertunda, tarik isi terbaru ke lokal), menunggu paling lama 5 detik. |
+
+Sambungan ke basis data dibatasi 3 detik agar server yang tidak menjawab tidak membekukan game. Berkas yang rusak dipindahkan ke `achievements.json.bad` dan data dimulai dari kosong.
 
 ## Arsitektur
 
@@ -204,7 +235,8 @@ Beberapa keputusan desain:
 │   │   ├── type/                 DoctorType, VirusType, EnemyScale, Direction,
 │   │   │                         GameState, GameOverCause, SoundCue
 │   │   ├── world/                GameWorld, WaveManager, Arena, HomeScene, Tutorial, InfoCard
-│   │   └── persistence/          Repositori Achievement, koneksi JDBC, DbConfig, Username
+│   │   └── persistence/          Repositori Achievement (MySQL dan sinkronisasi), data lokal JSON,
+│   │                             koneksi JDBC, DbConfig, Username
 │   ├── view/
 │   │   ├── GamePanel, GameView, MainFrame
 │   │   ├── screen/               Layar utama, bantuan dan kredit, menu jeda, layar akhir, banner

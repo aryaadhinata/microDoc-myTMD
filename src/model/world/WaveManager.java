@@ -7,7 +7,6 @@ import model.type.VirusType;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -30,6 +29,7 @@ public class WaveManager {
 
     // Jumlah musuh per wave: {bakteri, virus, impostor}.
     // Wave 1 didominasi bakteri, wave 2 virus, wave 3 impostor; tiap wave lebih banyak.
+    // Urutan munculnya tetap: semua bakteri dulu, lalu virus, lalu impostor.
     /** Komposisi musuh per wave; lihat komentar di atasnya. */
     private static final int[][] COMPOSITION = {
             {7, 2, 0},
@@ -87,7 +87,11 @@ public class WaveManager {
         spawnTimer = FIRST_DELAY;
     }
 
-    /** Menyusun antrean wave {@code wave} sesuai komposisinya lalu mengacaknya. */
+    /**
+     * Menyusun antrean wave {@code wave} sesuai komposisinya. Urutannya tetap mengikuti
+     * urutan {@link VirusType}: bakteri, lalu virus, lalu impostor. Virus tidak muncul
+     * sebelum semua bakteri wave itu muncul, dan impostor tidak sebelum semua virus muncul.
+     */
     private void startWave(int wave) {
         currentWave = wave;
         queue.clear();
@@ -98,7 +102,6 @@ public class WaveManager {
                 enemies.add(type);
             }
         }
-        Collections.shuffle(enemies, random);
         queue.addAll(enemies);
         spawnTimer = 0;
         breakTimer = WAVE_BREAK;

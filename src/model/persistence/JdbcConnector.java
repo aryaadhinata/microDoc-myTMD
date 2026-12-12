@@ -19,6 +19,8 @@ import java.util.Properties;
 public final class JdbcConnector {
     /** Nama kelas driver MySQL Connector/J yang dimuat dari jar. */
     private static final String DRIVER_CLASS = "com.mysql.cj.jdbc.Driver";
+    /** Batas waktu menyambung ke server basis data, dalam milidetik. */
+    private static final int CONNECT_TIMEOUT_MS = 3000;
     /** Folder (relatif terhadap folder kerja) tempat jar driver dicari, berurutan. */
     private static final String[] FOLDERS = {".", "lib", "src/lib"};
 
@@ -43,7 +45,7 @@ public final class JdbcConnector {
         Driver driver = currentFallback();
         if (driver == null) {
             try {
-                return DriverManager.getConnection(config.url(), config.user(), config.password());
+                return DriverManager.getConnection(config.url(), properties(config));
             } catch (SQLException e) {
                 if (!isMissingDriver(e)) {
                     throw e;
@@ -52,14 +54,23 @@ public final class JdbcConnector {
             }
         }
 
-        Properties properties = new Properties();
-        properties.setProperty("user", config.user());
-        properties.setProperty("password", config.password());
-        Connection connection = driver.connect(config.url(), properties);
+        Connection connection = driver.connect(config.url(), properties(config));
         if (connection == null) {
             throw new SQLException("Driver tidak menerima URL " + config.url());
         }
         return connection;
+    }
+
+    /**
+     * Properti koneksi: user, password, dan batas waktu sambung. Tanpa batas waktu, server
+     * yang tidak menjawab membuat game menunggu tanpa akhir saat memeriksa basis data.
+     */
+    private static Properties properties(DbConfig config) {
+        Properties properties = new Properties();
+        properties.setProperty("user", config.user());
+        properties.setProperty("password", config.password());
+        properties.setProperty("connectTimeout", String.valueOf(CONNECT_TIMEOUT_MS));
+        return properties;
     }
 
     /** True bila kegagalan berasal dari tidak adanya driver untuk URL tersebut. */

@@ -28,6 +28,7 @@ import view.screen.InfoCardPainter;
 import view.screen.PauseMenu;
 
 import javax.swing.AbstractAction;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
@@ -74,6 +75,14 @@ public class GamePanel extends JPanel implements GameView {
     private static final int VIEW_HEIGHT = HUD_HEIGHT + Arena.HEIGHT + SHOP_HEIGHT;
     /** Ukuran gambar satu karakter di layar. */
     private static final int SPRITE = ShadowPainter.SPRITE;
+    /** Tinggi puncak loncatan musuh saat menyerang (piksel). */
+    private static final double LUNGE_HEIGHT = 46;
+    /** Seberapa jauh musuh meloncat ke arah dokter, sebagai bagian dari jarak antar pusat. */
+    private static final double LUNGE_REACH = 0.85;
+    /** Lama sprite musuh tampak gepeng setelah mendarat (frame). */
+    private static final int SQUASH_FRAMES = 4;
+    /** Lama gelombang kejut setelah mendarat (frame). */
+    private static final int SLAM_WAVE_FRAMES = 10;
     /** Lebar satu kartu dokter di bilah bawah. */
     private static final int CARD_WIDTH = 200;
     /** Jarak antarkartu dokter di bilah bawah. */
@@ -287,6 +296,14 @@ public class GamePanel extends JPanel implements GameView {
     public void showNotice(String message) {
         homeScreen.setNotice(message);
         repaint();
+    }
+
+    /** Menampilkan jendela peringatan bahwa basis data tidak dapat dihubungi. */
+    @Override
+    public void showDatabaseWarning(String message) {
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+                SwingUtilities.getWindowAncestor(this), message, "Peringatan basis data",
+                JOptionPane.WARNING_MESSAGE));
     }
 
     /** Menampilkan layar selesai setelah semua stage tuntas. */
@@ -689,9 +706,11 @@ public class GamePanel extends JPanel implements GameView {
         }
         drawTargetMarkers(g);
         drawDoctorMarkers(g);
-        // Karakter yang lebih bawah digambar belakangan agar tampak di depan.
+        // Karakter yang lebih bawah digambar belakangan agar tampak di depan. Musuh yang sedang
+        // meloncat digambar terakhir supaya tampak melayang di atas dokter yang dihantam.
         Stream.concat(world.getDoctors().stream(), world.getViruses().stream())
-                .sorted(Comparator.comparingDouble(Entity::getCenterY))
+                .sorted(Comparator.comparingInt(GamePanel::lungeLayer)
+                        .thenComparingDouble(Entity::getCenterY))
                 .forEach(entity -> drawCharacter(g, entity));
         BufferedImage[] frames = assets.doctorAttack();
         for (Effect effect : world.getEffects()) {
@@ -780,10 +799,23 @@ public class GamePanel extends JPanel implements GameView {
         }
         int x = (int) entity.getCenterX() - SPRITE / 2;
         int y = (int) entity.getCenterY() - SPRITE / 2;
+        // Musuh yang meloncat: x dan y menjadi titik tanah (tempat bayangan), lift tinggi di udara.
+        int lift = 0;
+        if (entity instanceof Virus lunger && lunger.isLunging()) {
+            double[] jump = lungeOffset(lunger);
+            x += (int) Math.round(jump[0]);
+            y += (int) Math.round(jump[1]);
+            lift = (int) Math.round(jump[2]);
+        }
         if (entity instanceof Doctor) {
             ShadowPainter.drawDoctor(g, assets, x, y, 1.0, 1f);
         } else if (entity instanceof Virus virus) {
-            ShadowPainter.drawVirus(g, assets, virus.getType(), x, y, 1.0, 1f);
+            double air = Math.min(1.0, lift / LUNGE_HEIGHT);
+            ShadowPainter.drawVirus(g, assets, virus.getType(), x, y, 1 - 0.3 * air,
+                    (float) (1 - 0.5 * air));
+            if (virus.isLunging()) {
+                drawSlamWave(g, virus, x, y);
+            }
         }
         if (entity instanceof Doctor doctor) {
             if (doctor.isHurt()) {
@@ -792,7 +824,7 @@ public class GamePanel extends JPanel implements GameView {
             }
             drawDoctor(g, doctor, x, y);
         } else if (entity instanceof Virus virus) {
-            g.drawImage(virusFrame(virus), x, y, SPRITE, SPRITE, null);
+            drawVirusSprite(g, virus, x, y - lift);
         }
 
         int barWidth = 56;
@@ -801,6 +833,79 @@ public class GamePanel extends JPanel implements GameView {
         g.fillRect(barX, y + 2, barWidth, 6);
         g.setColor(entity instanceof Doctor ? new Color(70, 210, 100) : new Color(235, 70, 70));
         g.fillRect(barX + 1, y + 3, (barWidth - 2) * entity.getHp() / entity.getMaxHp(), 4);
+    }
+
+    /** Lapisan gambar: musuh yang sedang meloncat di atas karakter lain. */
+    private static int lungeLayer(Entity entity) {
+        return entity instanceof Virus virus && virus.isLunging() ? 1 : 0;
+    }
+
+    /**
+     * Pergeseran tampilan musuh yang sedang meloncat ke dokter yang diserang. Loncatan
+     * melengkung ke arah dokter sampai mendarat di {@link Virus#LUNGE_HIT_FRAME} (saat damage
+     * jatuh), lalu musuh memantul kembali ke tempat semula dengan lengkung lebih rendah. Posisi
+     * di model tidak berubah; ini hanya tampilan.
+     *
+     * @return {dx, dy, lift}: pergeseran tanah (piksel) dan tinggi di udara (piksel)
+     */
+    private static double[] lungeOffset(Virus virus) {
+        Doctor foe = virus.getLungeFoe();
+        double dx = foe.getCenterX() - virus.getCenterX();
+        double dy = foe.getCenterY() - virus.getCenterY();
+        double hit = Virus.LUNGE_HIT_FRAME;
+        double age = virus.getLungeAge();
+        double along;
+        double lift;
+        if (age <= hit) {
+            double t = age / hit;
+            along = t;
+            lift = LUNGE_HEIGHT * 4 * t * (1 - t);
+        } else {
+            double t = (age - hit) / (Virus.LUNGE_FRAMES - hit);
+            along = 1 - t * (2 - t);
+            lift = LUNGE_HEIGHT * 0.3 * 4 * t * (1 - t);
+        }
+        return new double[]{dx * LUNGE_REACH * along, dy * LUNGE_REACH * along, lift};
+    }
+
+    /**
+     * Menggambar sprite musuh. Sesaat setelah mendarat sprite sedikit gepeng (lebih lebar,
+     * lebih pendek) dengan alas tetap, sebagai kesan hantaman.
+     */
+    private void drawVirusSprite(Graphics2D g, Virus virus, int x, int y) {
+        int width = SPRITE;
+        int height = SPRITE;
+        int age = virus.getLungeAge();
+        if (virus.isLunging() && age >= Virus.LUNGE_HIT_FRAME
+                && age < Virus.LUNGE_HIT_FRAME + SQUASH_FRAMES) {
+            width = SPRITE * 112 / 100;
+            height = SPRITE * 88 / 100;
+        }
+        g.drawImage(virusFrame(virus), x + (SPRITE - width) / 2, y + SPRITE - height,
+                width, height, null);
+    }
+
+    /**
+     * Gelombang kejut di kaki dokter sesaat setelah musuh mendarat: elips putih yang
+     * melebar dan memudar.
+     *
+     * @param x kiri sprite musuh (titik tanah) saat ini
+     * @param y atas sprite musuh (titik tanah) saat ini
+     */
+    private void drawSlamWave(Graphics2D g, Virus virus, int x, int y) {
+        int since = virus.getLungeAge() - Virus.LUNGE_HIT_FRAME;
+        if (since < 0 || since > SLAM_WAVE_FRAMES) {
+            return;
+        }
+        double t = since / (double) SLAM_WAVE_FRAMES;
+        int radius = (int) (14 + 34 * t);
+        int cx = x + SPRITE / 2;
+        int cy = y + SPRITE / 2 + 20;
+        Graphics2D wave = (Graphics2D) g.create();
+        wave.setColor(new Color(255, 255, 255, (int) (200 * (1 - t))));
+        wave.setStroke(new BasicStroke(3));
+        wave.drawOval(cx - radius, cy - radius / 2, radius * 2, radius);
+        wave.dispose();
     }
 
     /** Frame animasi musuh saat ini. */

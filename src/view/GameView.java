@@ -37,6 +37,9 @@ public interface GameView {
     /** Pesan singkat di layar utama (kesalahan basis data, username kosong); teks kosong menghapusnya. */
     default void showNotice(String message) { }
 
+    /** Menampilkan jendela peringatan bahwa basis data tidak dapat dihubungi. */
+    default void showDatabaseWarning(String message) { }
+
     /** Memutar efek suara atau musik {@code cue} dengan pitch bawaan. */
     void playSound(SoundCue cue);
 
