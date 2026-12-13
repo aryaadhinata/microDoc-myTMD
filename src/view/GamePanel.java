@@ -87,6 +87,8 @@ public class GamePanel extends JPanel implements GameView {
     private static final int CARD_WIDTH = 200;
     /** Jarak antarkartu dokter di bilah bawah. */
     private static final int CARD_GAP = 16;
+    /** Lama setiap frame animasi latar Stage 1. */
+    private static final long STAGE_ONE_BACKGROUND_FRAME_NANOS = 333_000_000L;
 
     /** Tombol hamburger (jeda) di kanan HUD. */
     private static final Rectangle HAMBURGER = new Rectangle(VIEW_WIDTH - 68, 10, 52, 44);
@@ -697,8 +699,15 @@ public class GamePanel extends JPanel implements GameView {
      * pratinjau penempatan.
      */
     private void drawArena(Graphics2D g) {
-        g.drawImage(assets.background(world.getCurrentStage()),
-                0, 0, Arena.WIDTH, Arena.HEIGHT, null);
+        if (world.getCurrentStage() == 1) {
+            BufferedImage[] frames = assets.stageOneBackgroundFrames();
+            int frame = (int) Math.floorMod(
+                    System.nanoTime() / STAGE_ONE_BACKGROUND_FRAME_NANOS, (long) frames.length);
+            g.drawImage(frames[frame], 0, 0, Arena.WIDTH, Arena.HEIGHT, null);
+        } else {
+            g.drawImage(assets.background(world.getCurrentStage()),
+                    0, 0, Arena.WIDTH, Arena.HEIGHT, null);
+        }
         // Impact menempel di peta, jadi digambar di bawah semua karakter.
         for (Impact impact : world.getImpacts()) {
             g.drawImage(assets.impact()[impact.getFrame()],

@@ -35,6 +35,8 @@ public class AssetLoader {
     private final Map<VirusType, BufferedImage[]> viruses = new EnumMap<>(VirusType.class);
     /** Latar tiap stage; indeks 0 untuk stage 1. */
     private final BufferedImage[] backgrounds = new BufferedImage[GameWorld.MAX_STAGE];
+    /** Tiga frame animasi yang tersusun horizontal di latar Stage 1. */
+    private final BufferedImage[] stageOneBackgroundFrames;
     /** Frame animasi serangan dokter. */
     private final BufferedImage[] doctorAttack;
     /** Tiga frame impact: muncul bertahap lalu menyusut saat diserang. */
@@ -67,6 +69,7 @@ public class AssetLoader {
         for (int i = 0; i < backgrounds.length; i++) {
             backgrounds[i] = image("backgrounds/Stage" + (i + 1) + ".png");
         }
+        stageOneBackgroundFrames = splitHorizontally(backgrounds[0], 3);
         doctorAttack = frames("sprites/attack/attack.png");
         impact = frames("sprites/attack/impact.png");
         shadow = silhouette(image("sprites/Shadow.png"));
@@ -140,6 +143,19 @@ public class AssetLoader {
         return result;
     }
 
+    /** Membagi spritesheet Stage 1 menjadi {@code count} frame yang sama lebar. */
+    private static BufferedImage[] splitHorizontally(BufferedImage sheet, int count) {
+        if (sheet.getWidth() % count != 0) {
+            throw new IllegalStateException("Lebar spritesheet Stage 1 harus habis dibagi " + count);
+        }
+        int frameWidth = sheet.getWidth() / count;
+        BufferedImage[] result = new BufferedImage[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = sheet.getSubimage(i * frameWidth, 0, frameWidth, sheet.getHeight());
+        }
+        return result;
+    }
+
     /**
      * Mengubah gambar bayangan menjadi hitam dengan mempertahankan alpha aslinya;
      * kelembutan akhir diatur lewat opasitas saat digambar.
@@ -195,6 +211,11 @@ public class AssetLoader {
     /** Latar stage {@code stage}, dihitung dari 1. */
     public BufferedImage background(int stage) {
         return backgrounds[stage - 1];
+    }
+
+    /** Tiga frame animasi latar Stage 1. */
+    public BufferedImage[] stageOneBackgroundFrames() {
+        return stageOneBackgroundFrames;
     }
 
     /** Frame animasi serangan dokter. */
