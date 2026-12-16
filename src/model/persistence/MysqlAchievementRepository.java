@@ -33,10 +33,11 @@ public class MysqlAchievementRepository implements AchievementRepository {
                     + "ORDER BY achievement DESC, username";
     /** Mendaftarkan username baru; username yang sudah ada dibiarkan. */
     static final String REGISTER = "INSERT IGNORE INTO tachievement (username) VALUES (?)";
-    /** Menambahkan hasil satu permainan ke total pemain (bukan menimpa). */
-    static final String ADD_RESULT =
-            "UPDATE tachievement SET destroyer = destroyer + ?, fire = fire + ?, "
-                    + "achievement = achievement + ? WHERE username = ?";
+    /** Mencatat hasil satu permainan: tiap kolom hanya naik bila nilai barunya lebih tinggi. */
+    static final String RECORD_RESULT =
+            "UPDATE tachievement SET destroyer = GREATEST(destroyer, ?), "
+                    + "fire = GREATEST(fire, ?), achievement = GREATEST(achievement, ?) "
+                    + "WHERE username = ?";
 
     /** Panjang maksimum pesan kegagalan agar muat dua baris di layar utama. */
     private static final int MAX_MESSAGE = 56;
@@ -82,14 +83,14 @@ public class MysqlAchievementRepository implements AchievementRepository {
     }
 
     @Override
-    public void addResult(String username, int destroyer, int fire, int achievement)
+    public void recordResult(String username, int destroyer, int fire, int achievement)
             throws AchievementStoreException {
         try (Connection connection = open()) {
             try (PreparedStatement insert = connection.prepareStatement(REGISTER)) {
                 insert.setString(1, username);
                 insert.executeUpdate();
             }
-            try (PreparedStatement update = connection.prepareStatement(ADD_RESULT)) {
+            try (PreparedStatement update = connection.prepareStatement(RECORD_RESULT)) {
                 update.setInt(1, destroyer);
                 update.setInt(2, fire);
                 update.setInt(3, achievement);

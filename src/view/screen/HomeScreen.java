@@ -163,7 +163,7 @@ public class HomeScreen {
         screen = Screen.MAIN;
     }
 
-    /** Esc di Bantuan atau Kredit: kembali ke menu. @return true bila ada yang ditutup */
+    /** Space di Bantuan atau Kredit: kembali ke menu. @return true bila ada yang ditutup */
     public boolean back() {
         if (screen != Screen.MAIN) {
             screen = Screen.MAIN;

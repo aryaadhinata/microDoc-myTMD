@@ -29,7 +29,7 @@ public interface AchievementRepository {
         }
 
         @Override
-        public void addResult(String username, int destroyer, int fire, int achievement)
+        public void recordResult(String username, int destroyer, int fire, int achievement)
                 throws AchievementStoreException {
             throw unavailable();
         }
@@ -50,16 +50,18 @@ public interface AchievementRepository {
     void register(String username) throws AchievementStoreException;
 
     /**
-     * Menambahkan hasil satu permainan ke baris username (dibuat bila belum ada),
-     * sehingga nilainya terus bertambah di setiap permainan.
+     * Mencatat hasil satu permainan ke baris username (dibuat bila belum ada). Tiap kolom
+     * menyimpan <b>nilai tertinggi</b>: nilai baru hanya menggantikan yang tersimpan bila lebih
+     * besar, sehingga hasil yang lebih rendah tidak menurunkan rekor dan mengirim hasil yang
+     * sama dua kali tidak mengubah apa pun.
      *
      * @param username    nama pemain
-     * @param destroyer   tambahan jumlah musuh yang dilumpuhkan
-     * @param fire        tambahan jumlah impact yang dipadamkan
-     * @param achievement tambahan skor Achievement
+     * @param destroyer   jumlah musuh yang dilumpuhkan dalam permainan ini
+     * @param fire        jumlah impact yang dipadamkan dalam permainan ini
+     * @param achievement sisa skor Achievement permainan ini
      * @throws AchievementStoreException bila penyimpanan tidak dapat dihubungi atau dijalankan
      */
-    void addResult(String username, int destroyer, int fire, int achievement)
+    void recordResult(String username, int destroyer, int fire, int achievement)
             throws AchievementStoreException;
 
     /**

@@ -56,7 +56,7 @@ public class PauseMenu {
         screen = Screen.MENU;
     }
 
-    /** Esc di layar bantuan: kembali ke menu. @return true bila ada yang ditutup. */
+    /** Space di layar bantuan: kembali ke menu. @return true bila ada yang ditutup. */
     public boolean back() {
         if (screen == Screen.HELP) {
             screen = Screen.MENU;
@@ -130,7 +130,7 @@ public class PauseMenu {
                 row.y + row.height / 2 + 7);
         g.setFont(hintFont);
         g.setColor(Color.LIGHT_GRAY);
-        Ui.drawCentered(g, width, "Esc untuk melanjutkan", box.y + box.height - 18);
+        Ui.drawCentered(g, width, "Space untuk melanjutkan", box.y + box.height - 18);
     }
 
     /** Tombol - di sisi kiri baris volume. */

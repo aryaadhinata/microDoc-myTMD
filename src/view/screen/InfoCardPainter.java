@@ -95,7 +95,7 @@ public class InfoCardPainter {
         g.setColor(Color.WHITE);
         int y = box.y + box.height - 62;
         Ui.drawCentered(g, width, "Klik musuh: dokter terdekat menyerang. Buat: 1/Enter", y);
-        Ui.drawCentered(g, width, "Upgrade: pilih dokter, lalu 2, 3 atau Space", y + 22);
+        Ui.drawCentered(g, width, "Upgrade: pilih dokter, lalu 2, 3 atau Enter", y + 22);
         drawContinueHint(g, box, canDismiss);
     }
 

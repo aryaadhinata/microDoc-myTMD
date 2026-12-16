@@ -293,8 +293,15 @@ public class GamePresenter implements Runnable {
         }
     }
 
+    /** Apakah ada dokter yang sedang dipilih (target upgrade). */
+    public boolean isDoctorSelected() {
+        synchronized (world) {
+            return world.getSelectedDoctor() != null;
+        }
+    }
+
     /**
-     * Space: upgrade dokter terpilih ke tipe berikutnya.
+     * Enter: upgrade dokter terpilih ke tipe berikutnya.
      *
      * @return true bila berhasil; false bila tidak ada dokter terpilih atau upgrade ditolak
      */
@@ -308,7 +315,7 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Enter di mode spawn: meletakkan dokter tipe 1 di titik (koordinat arena).
+     * Enter di mode spawn (dokter belum diletakkan): meletakkan dokter tipe 1 di titik (koordinat arena).
      *
      * @return true bila dokter berhasil diletakkan; mode spawn berakhir
      */
@@ -325,7 +332,7 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Menutup kartu info (klik, Enter, Space, atau Esc) dan melanjutkan game. Kartu baru
+     * Menutup kartu info (klik, Enter, atau Space) dan melanjutkan game. Kartu baru
      * dapat ditutup setelah {@link GameWorld#INFO_LOCK_FRAMES} frame; sebelum itu diabaikan.
      */
     public void onInfoDismissed() {
@@ -415,7 +422,7 @@ public class GamePresenter implements Runnable {
         view.render();
     }
 
-    /** Esc: jeda permainan, atau lanjutkan bila sedang dijeda. */
+    /** Space: jeda permainan, atau lanjutkan bila sedang dijeda. */
     public void onPauseToggled() {
         synchronized (world) {
             if (world.getState() == GameState.PLAYING) {
@@ -472,7 +479,7 @@ public class GamePresenter implements Runnable {
         int achievement = world.getAchievementScore();
         io.execute(() -> {
             try {
-                repository.addResult(name, destroyer, fire, achievement);
+                repository.recordResult(name, destroyer, fire, achievement);
             } catch (AchievementStoreException e) {
                 view.showNotice("Skor gagal disimpan. " + e.getMessage());
                 return;

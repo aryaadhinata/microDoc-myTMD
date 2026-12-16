@@ -73,18 +73,18 @@ Musuh punya dua tujuan: melawan dokter dan berkeliling meninggalkan **impact**. 
 
 | Aksi | Kontrol |
 |---|---|
-| Masuk mode buat dokter Tipe 1 | `Enter`, `1`, atau klik kartu 1 |
+| Masuk mode buat dokter Tipe 1 | `Enter` (bila tidak ada dokter terpilih), `1`, atau klik kartu 1 |
 | Menaruh dokter | Klik tempat kosong, atau `Enter` di posisi kursor |
 | Batal mode buat dokter | Klik kanan |
 | Memilih dokter | Klik dokter (cincin emas) |
-| Upgrade dokter terpilih | `Space`, `2` / `3`, atau klik kartu 2 / 3 |
+| Upgrade dokter terpilih | `Enter`, `2` / `3`, atau klik kartu 2 / 3 |
 | Menyuruh dokter menyerang | Klik musuh atau impact |
-| Jeda dan menu | `Esc` atau tombol hamburger di kanan atas |
+| Jeda, lanjut, dan kembali dari Bantuan atau Kredit | `Space` atau tombol hamburger di kanan atas |
 | Musik hidup atau mati | `M` |
 | Mulai dari layar utama | `Enter` di kolom username |
-| Menutup kartu info | Klik, `Enter`, `Space`, atau `Esc` (setelah 0,5 detik) |
+| Menutup kartu info | Klik, `Enter`, atau `Space` (setelah 0,5 detik) |
 
-Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m`). Tekan `Esc` atau klik di luar kolom untuk melepas fokus.
+Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m` dan spasi). Klik di luar kolom untuk melepas fokus.
 
 ## Mekanik permainan
 
@@ -173,11 +173,11 @@ Skor disimpan di MySQL/MariaDB lewat JDBC. Tanpa driver atau tanpa server, game 
 | Kolom | Isi |
 |---|---|
 | `username` | Nama pemain (kunci utama, maksimal 20 karakter) |
-| `destroyer` | Jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD) |
-| `fire` | Jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD) |
-| `achievement` | Sisa Achievement saat permainan berakhir |
+| `destroyer` | Rekor jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD) |
+| `fire` | Rekor jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD) |
+| `achievement` | Rekor sisa Achievement saat permainan berakhir |
 
-Di setiap akhir permainan (Game Over, selesai, atau keluar ke menu lewat menu jeda), hasilnya **ditambahkan** ke baris pemain itu sehingga terus terakumulasi. Operasi basis data berjalan di thread terpisah agar tampilan tidak tersendat.
+Di setiap akhir permainan (Game Over, selesai, atau keluar ke menu lewat menu jeda), hasilnya dibandingkan dengan baris pemain itu dan yang **tertinggi** per kolom yang disimpan (`GREATEST` di SQL). Hasil yang lebih rendah tidak menimpa rekor, dan hasil yang sama dikirim dua kali tidak mengubah apa pun. Operasi basis data berjalan di thread terpisah agar tampilan tidak tersendat.
 
 ### Mode offline dan sinkronisasi
 
@@ -192,7 +192,7 @@ Semua data juga disalin ke berkas JSON lokal, `data/achievements.json` (relatif 
 ```
 
 - `records`: salinan tabel `tachievement` pada sinkronisasi terakhir.
-- `pending`: hasil permainan yang belum terkirim ke basis data.
+- `pending`: hasil permainan yang belum terkirim ke basis data. Hasil beberapa permainan digabung per kolom dengan nilai tertinggi, bukan dijumlahkan.
 
 Alurnya:
 

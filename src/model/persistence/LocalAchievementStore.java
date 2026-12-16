@@ -15,8 +15,8 @@ import java.util.Map;
  * Data achievement di berkas JSON lokal. Berkas ini punya dua bagian:
  * <ul>
  *   <li>{@code records}: salinan tabel {@code tachievement} pada sinkronisasi terakhir;</li>
- *   <li>{@code pending}: hasil permainan yang belum terkirim ke basis data (sudah dijumlahkan
- *       per pemain).</li>
+ *   <li>{@code pending}: hasil permainan yang belum terkirim ke basis data (sudah digabung
+ *       per pemain dengan nilai tertinggi).</li>
  * </ul>
  *
  * <p>Berkas yang belum ada diperlakukan sebagai data kosong dan dibuat kosong saat penyimpanan
@@ -38,7 +38,7 @@ public final class LocalAchievementStore {
     private final Path file;
     /** Salinan tabel dari sinkronisasi terakhir, menurut username. */
     private final Map<String, AchievementRecord> records = new LinkedHashMap<>();
-    /** Tambahan yang belum terkirim, menurut username. */
+    /** Hasil terbaik yang belum terkirim, menurut username. */
     private final Map<String, AchievementRecord> pending = new LinkedHashMap<>();
     /** Alasan penulisan terakhir gagal, atau {@code null} bila berhasil. */
     private String writeError;
@@ -67,13 +67,13 @@ public final class LocalAchievementStore {
     }
 
     /**
-     * Isi tabel untuk ditampilkan: salinan terakhir ditambah semua hasil yang belum terkirim,
-     * achievement tertinggi dulu lalu urut abjad.
+     * Isi tabel untuk ditampilkan: salinan terakhir digabung dengan hasil yang belum terkirim
+     * (per kolom diambil yang tertinggi), achievement tertinggi dulu lalu urut abjad.
      */
     public synchronized List<AchievementRecord> view() {
         Map<String, AchievementRecord> merged = new LinkedHashMap<>(records);
         for (AchievementRecord add : pending.values()) {
-            merged.merge(add.username(), add, LocalAchievementStore::sum);
+            merged.merge(add.username(), add, LocalAchievementStore::best);
         }
         List<AchievementRecord> rows = new ArrayList<>(merged.values());
         rows.sort((a, b) -> a.achievement() != b.achievement()
@@ -88,35 +88,32 @@ public final class LocalAchievementStore {
     }
 
     /**
-     * Mencatat tambahan hasil untuk {@code username} sebagai belum terkirim (dijumlahkan bila
-     * sudah ada) dan langsung menyimpannya ke berkas. Nilai nol dipakai untuk mendaftarkan
-     * pemain baru.
+     * Mencatat hasil untuk {@code username} sebagai belum terkirim (tiap kolom memakai nilai
+     * tertinggi bila sudah ada catatan tertunda) dan langsung menyimpannya ke berkas. Nilai
+     * nol dipakai untuk mendaftarkan pemain baru.
      */
     public synchronized void addPending(String username, int destroyer, int fire, int achievement) {
         pending.merge(username, new AchievementRecord(username, destroyer, fire, achievement),
-                LocalAchievementStore::sum);
+                LocalAchievementStore::best);
         write();
     }
 
     /**
-     * Menandai {@code sent} sudah terkirim: jumlahnya dikurangkan dari yang tertunda, dan
-     * barisnya dibuang bila tidak bersisa. Dipanggil setelah basis data menerima datanya.
+     * Menandai {@code sent} sudah terkirim: catatan tertunda pemain itu dibuang bila tidak ada
+     * kolomnya yang lebih tinggi dari yang terkirim. Bila ada (hasil baru masuk selagi
+     * mengirim), catatan dipertahankan dan dikirim pada sinkronisasi berikutnya; mengirim
+     * ulang aman karena basis data hanya menyimpan nilai tertinggi.
      */
     public synchronized void markSent(AchievementRecord sent) {
         AchievementRecord left = pending.get(sent.username());
         if (left == null) {
             return;
         }
-        AchievementRecord rest = new AchievementRecord(left.username(),
-                Math.max(0, left.destroyer() - sent.destroyer()),
-                Math.max(0, left.fire() - sent.fire()),
-                Math.max(0, left.achievement() - sent.achievement()));
-        if (rest.destroyer() == 0 && rest.fire() == 0 && rest.achievement() == 0) {
+        if (left.destroyer() <= sent.destroyer() && left.fire() <= sent.fire()
+                && left.achievement() <= sent.achievement()) {
             pending.remove(sent.username());
-        } else {
-            pending.put(sent.username(), rest);
+            write();
         }
-        write();
     }
 
     /** Mengganti salinan tabel dengan isi terbaru dari basis data dan menyimpannya. */
@@ -133,9 +130,10 @@ public final class LocalAchievementStore {
         return writeError;
     }
 
-    private static AchievementRecord sum(AchievementRecord a, AchievementRecord b) {
-        return new AchievementRecord(a.username(), a.destroyer() + b.destroyer(),
-                a.fire() + b.fire(), a.achievement() + b.achievement());
+    /** Menggabungkan dua catatan pemain yang sama dengan mengambil nilai tertinggi per kolom. */
+    private static AchievementRecord best(AchievementRecord a, AchievementRecord b) {
+        return new AchievementRecord(a.username(), Math.max(a.destroyer(), b.destroyer()),
+                Math.max(a.fire(), b.fire()), Math.max(a.achievement(), b.achievement()));
     }
 
     // ---------------- Berkas ----------------
@@ -159,7 +157,7 @@ public final class LocalAchievementStore {
     }
 
     /** Membaca larik baris; baris yang tidak lengkap dilewati. */
-    private static void readRows(Object node, Map<String, AchievementRecord> into, boolean sum) {
+    private static void readRows(Object node, Map<String, AchievementRecord> into, boolean merge) {
         if (!(node instanceof List<?> list)) {
             return;
         }
@@ -170,7 +168,7 @@ public final class LocalAchievementStore {
             }
             AchievementRecord record = new AchievementRecord(name, number(row.get("destroyer")),
                     number(row.get("fire")), number(row.get("achievement")));
-            into.merge(name, record, (a, b) -> sum ? sum(a, b) : b);
+            into.merge(name, record, (a, b) -> merge ? best(a, b) : b);
         }
     }
 

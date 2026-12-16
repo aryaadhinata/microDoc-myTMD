@@ -31,7 +31,7 @@ public class SyncingAchievementRepository implements AchievementRepository {
         this.local = local;
     }
 
-    /** Isi tabel dari data lokal (salinan terakhir ditambah hasil yang belum terkirim). */
+    /** Isi tabel dari data lokal (salinan terakhir digabung dengan hasil yang belum terkirim). */
     @Override
     public List<AchievementRecord> findAll() {
         return local.view();
@@ -45,20 +45,21 @@ public class SyncingAchievementRepository implements AchievementRepository {
 
     /** Mencatat hasil permainan secara lokal; basis data menyusul saat sinkronisasi. */
     @Override
-    public void addResult(String username, int destroyer, int fire, int achievement) {
+    public void recordResult(String username, int destroyer, int fire, int achievement) {
         local.addPending(username, destroyer, fire, achievement);
     }
 
     /**
      * Mengirim semua data lokal yang tertunda, lalu menarik isi tabel terbaru ke lokal.
-     * Pengiriman berhenti di kegagalan pertama; yang sudah terkirim tidak dikirim ulang.
+     * Pengiriman berhenti di kegagalan pertama; yang sudah terkirim tidak dikirim ulang
+     * (dan kalaupun terkirim ulang, hasilnya sama karena yang disimpan nilai tertinggi).
      */
     @Override
     public synchronized SyncReport synchronize() {
         int sent = 0;
         try {
             for (AchievementRecord item : local.pending()) {
-                remote.addResult(item.username(), item.destroyer(), item.fire(),
+                remote.recordResult(item.username(), item.destroyer(), item.fire(),
                         item.achievement());
                 local.markSent(item);
                 sent++;

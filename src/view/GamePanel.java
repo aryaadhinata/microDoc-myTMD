@@ -221,7 +221,6 @@ public class GamePanel extends JPanel implements GameView {
                 switch (e.getKeyCode()) {
                     case KeyEvent.VK_BACK_SPACE -> homeScreen.backspace();
                     case KeyEvent.VK_ENTER -> startFromHome();
-                    case KeyEvent.VK_ESCAPE -> homeScreen.back();
                     default -> { return; }
                 }
                 e.consume();
@@ -316,7 +315,7 @@ public class GamePanel extends JPanel implements GameView {
 
     // ---------------- Input ----------------
 
-    /** Memasang pintasan: 1/2/3 (kartu), Esc, Space, dan Enter. */
+    /** Memasang pintasan: 1/2/3 (kartu), Space (jeda), dan Enter (beli, taruh, atau upgrade). */
     private void bindKeys() {
         for (DoctorType type : DoctorType.values()) {
             char key = (char) ('1' + type.ordinal());
@@ -326,42 +325,15 @@ public class GamePanel extends JPanel implements GameView {
                 }
             });
         }
-        bind(KeyStroke.getKeyStroke("ESCAPE"), "pause", this::onEscape);
-        bind(KeyStroke.getKeyStroke("SPACE"), "upgrade", this::onSpace);
-        bind(KeyStroke.getKeyStroke("ENTER"), "buy", this::onEnter);
+        bind(KeyStroke.getKeyStroke("SPACE"), "pause", this::onSpace);
+        bind(KeyStroke.getKeyStroke("ENTER"), "enter", this::onEnter);
     }
 
-    /** Space: menutup kartu info, atau meng-upgrade dokter terpilih. */
+    /**
+     * Space: menutup kartu info, jeda/lanjut permainan, atau kembali dari layar bantuan/kredit.
+     * Saat kolom username aktif, Space hanya mengetik spasi.
+     */
     private void onSpace() {
-        if (presenter == null) {
-            return;
-        }
-        if (isInfo()) {
-            presenter.onInfoDismissed();
-        } else if (overlay == Overlay.NONE && isPlaying()) {
-            presenter.onUpgradeSelectedRequested();
-        }
-    }
-
-    /** Enter: menutup kartu info; atau masuk mode spawn, lalu menaruh dokter di posisi kursor. */
-    private void onEnter() {
-        if (presenter == null) {
-            return;
-        }
-        if (isInfo()) {
-            presenter.onInfoDismissed();
-        } else if (overlay == Overlay.NONE && isPlaying()) {
-            if (selected == null) {
-                select(DoctorType.TIPE_1);
-            } else if (hover != null && hover.y >= HUD_HEIGHT && hover.y < HUD_HEIGHT + Arena.HEIGHT
-                    && presenter.onPlaceDoctorRequested(hover.x, hover.y - HUD_HEIGHT)) {
-                selected = null;
-            }
-        }
-    }
-
-    /** Esc: jeda/lanjut; di layar bantuan kembali ke menu jeda. */
-    private void onEscape() {
         if (presenter == null || overlay != Overlay.NONE) {
             return;
         }
@@ -370,7 +342,10 @@ public class GamePanel extends JPanel implements GameView {
             return;
         }
         if (isMenu()) {
-            homeScreen.back();
+            if (!homeScreen.isTyping() && homeScreen.back()) {
+                // Lepas fokus agar karakter spasi dari event yang sama tidak masuk ke kolom username.
+                homeScreen.blur();
+            }
             return;
         }
         if (pauseMenu.back()) {
@@ -378,6 +353,30 @@ public class GamePanel extends JPanel implements GameView {
         }
         pauseMenu.reset();
         presenter.onPauseToggled();
+    }
+
+    /**
+     * Enter: menutup kartu info; di mode spawn menaruh dokter di posisi kursor; bila ada dokter
+     * terpilih meng-upgrade-nya; selain itu masuk mode beli dokter Tipe 1.
+     */
+    private void onEnter() {
+        if (presenter == null) {
+            return;
+        }
+        if (isInfo()) {
+            presenter.onInfoDismissed();
+        } else if (overlay == Overlay.NONE && isPlaying()) {
+            if (selected != null) {
+                if (hover != null && hover.y >= HUD_HEIGHT && hover.y < HUD_HEIGHT + Arena.HEIGHT
+                        && presenter.onPlaceDoctorRequested(hover.x, hover.y - HUD_HEIGHT)) {
+                    selected = null;
+                }
+            } else if (presenter.isDoctorSelected()) {
+                presenter.onUpgradeSelectedRequested();
+            } else {
+                select(DoctorType.TIPE_1);
+            }
+        }
     }
 
     /** Apakah game berada di layar utama. */
@@ -665,7 +664,7 @@ public class GamePanel extends JPanel implements GameView {
         g.setColor(Color.WHITE);
         g.drawString("Symptom: " + world.getFireCount(), right, STATS_BOX.y + 42);
 
-        // Tombol hamburger (Esc tetap bisa).
+        // Tombol hamburger (Space tetap bisa).
         boolean over = hover != null && HAMBURGER.contains(hover);
         g.setColor(over ? GOLD : new Color(20, 22, 32));
         g.fillRect(HAMBURGER.x - 3, HAMBURGER.y - 3, HAMBURGER.width + 6, HAMBURGER.height + 6);
@@ -690,7 +689,7 @@ public class GamePanel extends JPanel implements GameView {
         drawCentered(tint, "UPGRADE TERSEDIA!", HUD_HEIGHT + 46);
         tint.setFont(cardFont);
         tint.setColor(Color.WHITE);
-        drawCentered(tint, "Game diperlambat. Klik dokter, lalu tekan SPACE", HUD_HEIGHT + 74);
+        drawCentered(tint, "Game diperlambat. Klik dokter, lalu tekan ENTER", HUD_HEIGHT + 74);
         tint.dispose();
     }
 

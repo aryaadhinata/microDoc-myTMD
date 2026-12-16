@@ -23,14 +23,15 @@ class InfoScreen {
             {"DOKTER",
                     "Hanya Tipe 1 yang bisa dibuat: tekan 1 atau Enter, lalu klik tempat "
                             + "kosong (atau Enter lagi di posisi kursor). Batal: klik kanan.",
-                    "Upgrade: klik dokter, lalu tekan Space (atau 2 / 3). Harus berurutan, "
+                    "Upgrade: klik dokter, lalu tekan Enter (atau 2 / 3). Harus berurutan, "
                             + "Tipe 1 ke 2 lalu 2 ke 3."},
             {"SKOR TERSIMPAN",
-                    "Isi username di layar utama lalu klik Mulai. Tiap permainan menambah "
-                            + "sisa Achievement, musuh yang dikalahkan, dan api yang dipadamkan ke tabel."},
+                    "Isi username di layar utama lalu klik Mulai. Tabel menyimpan "
+                            + "rekor tertinggi: sisa Achievement, musuh yang dikalahkan, dan api yang dipadamkan "
+                            + "(hasil yang lebih rendah tidak menimpa)."},
             {"LAINNYA",
-                    "Hamburger atau Esc: jeda, volume, menu utama.",
-                    "M: musik nyala/mati (di layar utama tekan Esc dulu)."}
+                    "Hamburger atau Space: jeda, volume, menu utama.",
+                    "M: musik nyala/mati (di layar utama klik di luar kolom username dulu)."}
     };
 
     /** Isi layar Kredit. Ubah teks di sini untuk menambah atau mengganti nama. */
