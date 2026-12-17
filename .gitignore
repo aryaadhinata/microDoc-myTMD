@@ -10,3 +10,6 @@ out/
 
 # Data lokal pemain (salinan tabel dan skor yang belum terkirim)
 data/
+
+# Hasil paket JAR (lihat README)
+dist/
