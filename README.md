@@ -173,11 +173,11 @@ Skor disimpan di MySQL/MariaDB lewat JDBC. Tanpa driver atau tanpa server, game 
 | Kolom | Isi |
 |---|---|
 | `username` | Nama pemain (kunci utama, maksimal 20 karakter) |
-| `destroyer` | Rekor jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD) |
-| `fire` | Rekor jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD) |
-| `achievement` | Rekor sisa Achievement saat permainan berakhir |
+| `destroyer` | Jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD) |
+| `fire` | Jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD) |
+| `achievement` | Sisa Achievement saat permainan berakhir |
 
-Di setiap akhir permainan (Game Over, selesai, atau keluar ke menu lewat menu jeda), hasilnya dibandingkan dengan baris pemain itu dan yang **tertinggi** per kolom yang disimpan (`GREATEST` di SQL). Hasil yang lebih rendah tidak menimpa rekor, dan hasil yang sama dikirim dua kali tidak mengubah apa pun. Operasi basis data berjalan di thread terpisah agar tampilan tidak tersendat.
+Di setiap akhir permainan (Game Over, selesai, atau keluar ke menu lewat menu jeda), hasilnya **ditambahkan** ke baris pemain itu sehingga terus terakumulasi. Operasi basis data berjalan di thread terpisah agar tampilan tidak tersendat.
 
 ### Mode offline dan sinkronisasi
 
@@ -192,7 +192,7 @@ Semua data juga disalin ke berkas JSON lokal, `data/achievements.json` (relatif 
 ```
 
 - `records`: salinan tabel `tachievement` pada sinkronisasi terakhir.
-- `pending`: hasil permainan yang belum terkirim ke basis data. Hasil beberapa permainan digabung per kolom dengan nilai tertinggi, bukan dijumlahkan.
+- `pending`: hasil permainan yang belum terkirim ke basis data.
 
 Alurnya:
 

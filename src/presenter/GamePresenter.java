@@ -479,7 +479,7 @@ public class GamePresenter implements Runnable {
         int achievement = world.getAchievementScore();
         io.execute(() -> {
             try {
-                repository.recordResult(name, destroyer, fire, achievement);
+                repository.addResult(name, destroyer, fire, achievement);
             } catch (AchievementStoreException e) {
                 view.showNotice("Skor gagal disimpan. " + e.getMessage());
                 return;

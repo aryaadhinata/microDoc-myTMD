@@ -26,9 +26,8 @@ class InfoScreen {
                     "Upgrade: klik dokter, lalu tekan Enter (atau 2 / 3). Harus berurutan, "
                             + "Tipe 1 ke 2 lalu 2 ke 3."},
             {"SKOR TERSIMPAN",
-                    "Isi username di layar utama lalu klik Mulai. Tabel menyimpan "
-                            + "rekor tertinggi: sisa Achievement, musuh yang dikalahkan, dan api yang dipadamkan "
-                            + "(hasil yang lebih rendah tidak menimpa)."},
+                    "Isi username di layar utama lalu klik Mulai. Tiap permainan menambah "
+                            + "sisa Achievement, musuh yang dikalahkan, dan api yang dipadamkan ke tabel."},
             {"LAINNYA",
                     "Hamburger atau Space: jeda, volume, menu utama.",
                     "M: musik nyala/mati (di layar utama klik di luar kolom username dulu)."}
