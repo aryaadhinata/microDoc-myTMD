@@ -37,6 +37,8 @@ public class AssetLoader {
     private final BufferedImage[] backgrounds = new BufferedImage[GameWorld.MAX_STAGE];
     /** Tiga frame animasi yang tersusun horizontal di latar Stage 1. */
     private final BufferedImage[] stageOneBackgroundFrames;
+    /** Latar Stage 2 yang bernapas (dua lapisan). */
+    private final BreathingBackground stageTwoBackground;
     /** Frame animasi serangan dokter. */
     private final BufferedImage[] doctorAttack;
     /** Tiga frame impact: muncul bertahap lalu menyusut saat diserang. */
@@ -70,6 +72,7 @@ public class AssetLoader {
             backgrounds[i] = image("backgrounds/Stage" + (i + 1) + ".png");
         }
         stageOneBackgroundFrames = splitHorizontally(backgrounds[0], 3);
+        stageTwoBackground = new BreathingBackground(backgrounds[1]);
         doctorAttack = frames("sprites/attack/attack.png");
         impact = frames("sprites/attack/impact.png");
         shadow = silhouette(image("sprites/Shadow.png"));
@@ -216,6 +219,11 @@ public class AssetLoader {
     /** Tiga frame animasi latar Stage 1. */
     public BufferedImage[] stageOneBackgroundFrames() {
         return stageOneBackgroundFrames;
+    }
+
+    /** Latar Stage 2 yang bernapas. */
+    public BreathingBackground stageTwoBackground() {
+        return stageTwoBackground;
     }
 
     /** Frame animasi serangan dokter. */

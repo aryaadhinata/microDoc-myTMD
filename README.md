@@ -41,6 +41,7 @@ Proyek ini ditulis dengan Java 21 dan Swing, tanpa *engine* atau pustaka game pi
 - **Skor tersimpan di MySQL** lewat JDBC, lengkap dengan tabel peringkat di layar utama.
 - **Mode offline**: bila basis data tidak terjangkau, muncul peringatan, game tetap bisa dimainkan, dan skor disimpan di berkas JSON lokal lalu dikirim otomatis saat basis data tersambung.
 - **Tiga pesan Game Over** sesuai penyebab kekalahan.
+- **Latar hidup**: latar Stage 1 berganti tiga frame, dan latar Stage 2 "bernapas": tulang rusuk dan jaringan merah dipisah menjadi dua lapisan yang naik turun dengan amplitudo dan waktu berbeda (`BreathingBackground`).
 - **Audio**: musik latar dengan *fade*, efek dengan variasi pitch, dan volume utama di menu jeda.
 - Jendela bisa diubah ukurannya; gambar diskalakan dengan rasio tetap.
 
@@ -241,7 +242,7 @@ Beberapa keputusan desain:
 │   │   ├── GamePanel, GameView, MainFrame
 │   │   ├── screen/               Layar utama, bantuan dan kredit, menu jeda, layar akhir, banner
 │   │   ├── component/            Tabel Achievement, kolom username, utilitas UI
-│   │   ├── render/               AssetLoader, ShadowPainter, XrayBackground
+│   │   ├── render/               AssetLoader, ShadowPainter, XrayBackground, BreathingBackground
 │   │   └── audio/                SoundPlayer
 │   ├── presenter/                GamePresenter (game loop), ClickResult
 │   ├── assets/                   Sprite, latar, suara, font

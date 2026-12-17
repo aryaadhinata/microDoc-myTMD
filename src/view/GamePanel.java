@@ -704,8 +704,7 @@ public class GamePanel extends JPanel implements GameView {
                     System.nanoTime() / STAGE_ONE_BACKGROUND_FRAME_NANOS, (long) frames.length);
             g.drawImage(frames[frame], 0, 0, Arena.WIDTH, Arena.HEIGHT, null);
         } else {
-            g.drawImage(assets.background(world.getCurrentStage()),
-                    0, 0, Arena.WIDTH, Arena.HEIGHT, null);
+            assets.stageTwoBackground().paint(g, System.nanoTime(), Arena.WIDTH, Arena.HEIGHT);
         }
         // Impact menempel di peta, jadi digambar di bawah semua karakter.
         for (Impact impact : world.getImpacts()) {
