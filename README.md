@@ -2,13 +2,13 @@
 
 # micro-Doc: myTMD
 
-**Game *defense* 2D bertema medis.** Pimpin tim dokter, lumpuhkan bakteri, virus, dan impostor sebelum tubuh pasien dipenuhi **impact**.
+**Game _defense_ 2D bertema medis.** Pimpin tim dokter, lumpuhkan bakteri, virus, dan impostor sebelum tubuh pasien dipenuhi **impact**.
 
 ![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Swing](https://img.shields.io/badge/UI-Java%20Swing-blue)
 ![MySQL](https://img.shields.io/badge/DB-MySQL%20%2F%20MariaDB-4479A1?logo=mysql&logoColor=white)
 ![Arsitektur](https://img.shields.io/badge/arsitektur-MVP-success)
-![Dependensi](https://img.shields.io/badge/dependensi-1%20(MySQL%20Connector%2FJ)-lightgrey)
+![Dependensi](<https://img.shields.io/badge/dependensi-1%20(MySQL%20Connector%2FJ)-lightgrey>)
 ![Mode offline](https://img.shields.io/badge/mode-offline%20didukung-brightgreen)
 
 [Mulai cepat](#mulai-cepat) · [Cara bermain](#cara-bermain) · [Mekanik](#mekanik-permainan) · [Basis data](#basis-data) · [Arsitektur](#arsitektur) · [Pemecahan masalah](#pemecahan-masalah)
@@ -41,37 +41,33 @@
 
 ## Tentang game
 
-**micro-Doc: myTMD** adalah game *defense* 2D tanpa jalur (*lane*). Pemain memimpin tim dokter di arena berlatar rontgen tubuh manusia. Musuh datang bergelombang dengan dua tujuan: melawan dokter dan menanam **impact** di peta. Bila impact mencapai 15, pasien tidak tertolong dan permainan berakhir.
+**micro-Doc: myTMD** adalah game _defense_ 2D tanpa jalur (_lane_). Pemain memimpin tim dokter di arena berlatar rontgen tubuh manusia. Musuh datang bergelombang dengan dua tujuan: melawan dokter dan menanam **impact** di peta. Bila impact mencapai 15, pasien tidak tertolong dan permainan berakhir.
 
 Pemain tidak menggerakkan dokter satu per satu. Dokter dan musuh bergerak dengan AI sendiri; pemain **menunjuk sasaran**, mengatur kapan membuat atau meng-upgrade dokter, dan memilih prioritas di tengah kekacauan.
 
-Proyek ditulis dengan Java 21 dan Swing, tanpa *engine* atau pustaka game pihak ketiga. Satu-satunya dependensi luar adalah driver JDBC MySQL untuk menyimpan skor.
+Proyek ditulis dengan Java 21 dan Swing, tanpa _engine_ atau pustaka game pihak ketiga. Satu-satunya dependensi luar adalah driver JDBC MySQL untuk menyimpan skor.
 
 ## Sorotan
 
-| Area | Isi |
-|---|---|
-| **Gameplay** | 3 tingkat dokter dengan upgrade berurutan, 3 jenis musuh dengan perilaku berbeda, 2 stage × 3 wave dengan pengali kekuatan, musuh yang meloncat lalu menghantam dokter, dan tiga pesan Game Over sesuai penyebab kekalahan. |
-| **Pembelajaran** | Tutorial kontekstual yang muncul sekali: kekuatan dokter, upgrade pertama (dengan *slow-motion*), dan tiap jenis musuh baru. |
-| **Tampilan** | Piksel art dengan font retro, latar Stage 1 beranimasi tiga frame, dan latar Stage 2 yang "bernapas" lewat dua lapisan. Jendela bisa diubah ukurannya; gambar diskalakan dengan rasio tetap. |
-| **Audio** | Musik menu dan musik permainan dengan *fade*, efek serangan dan penandaan dengan variasi pitch, serta volume utama di menu jeda. |
-| **Data** | Skor tersimpan di MySQL lewat JDBC dan tampil sebagai tabel peringkat di layar utama. |
-| **Ketahanan** | **Mode offline**: bila basis data tidak terjangkau, game memberi peringatan, tetap bisa dimainkan, menyimpan skor ke JSON lokal, lalu mengirimnya otomatis saat basis data tersambung. |
-| **Kode** | Arsitektur MVP dengan batas lapisan yang tegas, game loop 60 FPS di thread sendiri, I/O basis data di thread terpisah, dan Javadoc berbahasa Indonesia di kelas-kelasnya. |
+| Area             | Isi                                                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gameplay**     | 3 tingkat dokter dengan upgrade berurutan, 3 jenis musuh dengan perilaku berbeda, 2 stage × 3 wave dengan pengali kekuatan, musuh yang meloncat lalu menghantam dokter, dan tiga pesan Game Over sesuai penyebab kekalahan. |
+| **Pembelajaran** | Tutorial kontekstual yang muncul sekali: kekuatan dokter, upgrade pertama (dengan _slow-motion_), dan tiap jenis musuh baru.                                                                                                |
+| **Tampilan**     | Piksel art dengan font retro, latar Stage 1 beranimasi tiga frame, dan latar Stage 2 yang "bernapas" lewat dua lapisan. Jendela bisa diubah ukurannya; gambar diskalakan dengan rasio tetap.                                |
+| **Audio**        | Musik menu dan musik permainan dengan _fade_, efek serangan dan penandaan dengan variasi pitch, serta volume utama di menu jeda.                                                                                            |
+| **Data**         | Skor tersimpan di MySQL lewat JDBC dan tampil sebagai tabel peringkat di layar utama.                                                                                                                                       |
+| **Ketahanan**    | **Mode offline**: bila basis data tidak terjangkau, game memberi peringatan, tetap bisa dimainkan, menyimpan skor ke JSON lokal, lalu mengirimnya otomatis saat basis data tersambung.                                      |
+| **Kode**         | Arsitektur MVP dengan batas lapisan yang tegas, game loop 60 FPS di thread sendiri, I/O basis data di thread terpisah, dan Javadoc berbahasa Indonesia di kelas-kelasnya.                                                   |
 
 ## Tangkapan layar
 
-| Layar utama | Kartu info dokter dan upgrade |
-|---|---|
+| Layar utama                                        | Kartu info dokter dan upgrade                        |
+| -------------------------------------------------- | ---------------------------------------------------- |
 | ![Layar utama](docs/screenshots/01-menu-utama.png) | ![Kartu info](docs/screenshots/03-kartu-upgrade.png) |
-| **Menu jeda** | **Game Over** |
-| ![Menu jeda](docs/screenshots/04-menu-jeda.png) | ![Game Over](docs/screenshots/05-game-over.png) |
-| **Stage 2** | **Layar selesai** |
-| ![Stage 2](docs/screenshots/07-stage-2.png) | ![Layar selesai](docs/screenshots/06-selesai.png) |
-
-Latar Stage 2 bernapas: tulang rusuk dan jaringan merah adalah dua lapisan yang naik turun dengan jarak dan waktu berbeda.
-
-![Animasi napas Stage 2](docs/screenshots/stage2-napas.gif)
+| **Menu jeda**                                      | **Game Over**                                        |
+| ![Menu jeda](docs/screenshots/04-menu-jeda.png)    | ![Game Over](docs/screenshots/05-game-over.png)      |
+| **Stage 2**                                        | **Layar selesai**                                    |
+| ![Stage 2](docs/screenshots/07-stage-2.png)        | ![Layar selesai](docs/screenshots/06-selesai.png)    |
 
 ## Mulai cepat
 
@@ -104,18 +100,18 @@ Musuh punya dua tujuan: melawan dokter dan berkeliling meninggalkan **impact**. 
 
 ## Kontrol
 
-| Aksi | Kontrol |
-|---|---|
-| Menyuruh dokter menyerang | Klik musuh atau impact |
-| Memilih dokter | Klik dokter (cincin emas) |
-| Masuk mode buat dokter Tipe 1 | `Enter` (bila tidak ada dokter terpilih), `1`, atau klik kartu 1 |
-| Menaruh dokter | Klik tempat kosong, atau `Enter` di posisi kursor |
-| Batal mode buat dokter | Klik kanan |
-| Upgrade dokter terpilih | `Enter`, `2` / `3`, atau klik kartu 2 / 3 |
-| Jeda, lanjut, dan kembali dari Bantuan atau Kredit | `Space` atau tombol hamburger di kanan atas |
-| Menutup kartu info | Klik, `Enter`, atau `Space` (setelah 0,5 detik) |
-| Musik hidup atau mati | `M` |
-| Mulai dari layar utama | `Enter` di kolom username |
+| Aksi                                               | Kontrol                                                          |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| Menyuruh dokter menyerang                          | Klik musuh atau impact                                           |
+| Memilih dokter                                     | Klik dokter (cincin emas)                                        |
+| Masuk mode buat dokter Tipe 1                      | `Enter` (bila tidak ada dokter terpilih), `1`, atau klik kartu 1 |
+| Menaruh dokter                                     | Klik tempat kosong, atau `Enter` di posisi kursor                |
+| Batal mode buat dokter                             | Klik kanan                                                       |
+| Upgrade dokter terpilih                            | `Enter`, `2` / `3`, atau klik kartu 2 / 3                        |
+| Jeda, lanjut, dan kembali dari Bantuan atau Kredit | `Space` atau tombol hamburger di kanan atas                      |
+| Menutup kartu info                                 | Klik, `Enter`, atau `Space` (setelah 0,5 detik)                  |
+| Musik hidup atau mati                              | `M`                                                              |
+| Mulai dari layar utama                             | `Enter` di kolom username                                        |
 
 Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m` dan spasi). Klik di luar kolom untuk melepas fokus.
 
@@ -125,21 +121,21 @@ Saat kolom username aktif, ketikan masuk ke kolom (termasuk huruf `m` dan spasi)
 
 Hanya **Tipe 1** yang bisa dibuat. Tipe 2 dan 3 didapat lewat upgrade berurutan (1 ke 2, lalu 2 ke 3; tidak bisa melompat). Upgrade memulihkan HP penuh sesuai tingkat baru.
 
-| Dokter | Biaya | Damage | HP | Kecepatan |
-|---|---|---|---|---|
-| Tipe 1 | 50 (membuat) | 25 | 160 | 3,0 |
-| Tipe 2 | 75 (upgrade dari Tipe 1) | 45 | 240 | 3,3 |
-| Tipe 3 | 125 (upgrade dari Tipe 2) | 80 | 340 | 3,6 |
+| Dokter | Biaya                     | Damage | HP  | Kecepatan |
+| ------ | ------------------------- | ------ | --- | --------- |
+| Tipe 1 | 50 (membuat)              | 25     | 160 | 3,0       |
+| Tipe 2 | 75 (upgrade dari Tipe 1)  | 45     | 240 | 3,3       |
+| Tipe 3 | 125 (upgrade dari Tipe 2) | 80     | 340 | 3,6       |
 
 Kartu di bagian bawah layar menampilkan ikon dokter dan angka di sampingnya: berapa dokter yang bisa dibuat atau di-upgrade dengan Achievement sekarang. Upgrade juga dibatasi jumlah dokter tipe sebelumnya yang masih hidup.
 
 ### Musuh
 
-| Musuh | HP | Kecepatan | Attack | Reward | Perilaku |
-|---|---|---|---|---|---|
-| Bakteri | 45 | 0,60 | 4 | 20 | Kecil tapi banyak. Paling sering membuat impact, jarak kejar pendek. |
-| Virus | 25 | 0,95 | 9 | 25 | Seimbang antara menyerang dan membuat impact. |
-| Impostor | 140 | 0,35 | 3 | 45 | Condong memberi damage. Jarak kejar jauh, tetap memburu dokter walau dokter lain sibuk, impact paling jarang. |
+| Musuh    | HP  | Kecepatan | Attack | Reward | Perilaku                                                                                                      |
+| -------- | --- | --------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------- |
+| Bakteri  | 45  | 0,60      | 4      | 20     | Kecil tapi banyak. Paling sering membuat impact, jarak kejar pendek.                                          |
+| Virus    | 25  | 0,95      | 9      | 25     | Seimbang antara menyerang dan membuat impact.                                                                 |
+| Impostor | 140 | 0,35      | 3      | 45     | Condong memberi damage. Jarak kejar jauh, tetap memburu dokter walau dokter lain sibuk, impact paling jarang. |
 
 Angka di atas adalah stat dasar (Stage 1, wave 1).
 
@@ -148,15 +144,15 @@ Angka di atas adalah stat dasar (Stage 1, wave 1).
 Musuh dalam satu wave muncul **berurutan: semua bakteri dulu, lalu virus, lalu impostor**. Virus tidak muncul sebelum bakteri wave itu habis dimunculkan, dan impostor tidak sebelum virus.
 
 | Wave | Bakteri | Virus | Impostor |
-|---|---|---|---|
-| 1 | 7 | 2 | 0 |
-| 2 | 3 | 7 | 2 |
-| 3 | 2 | 4 | 9 |
+| ---- | ------- | ----- | -------- |
+| 1    | 7       | 2     | 0        |
+| 2    | 3       | 7     | 2        |
+| 3    | 2       | 4     | 9        |
 
 Setiap wave memakai pengali tetap. Stage 2 dimulai dari keadaan Stage 1 wave 3 dikali 1,5, lalu pengali wave yang sama dipakai lagi.
 
-| | HP | Damage | Kecepatan | Agresi |
-|---|---|---|---|---|
+|                         | HP                  | Damage              | Kecepatan           | Agresi              |
+| ----------------------- | ------------------- | ------------------- | ------------------- | ------------------- |
 | Stage 1, wave 1 / 2 / 3 | ×1,00 / 1,15 / 1,30 | ×1,00 / 1,10 / 1,25 | ×1,00 / 1,05 / 1,10 | ×1,00 / 1,15 / 1,30 |
 | Stage 2, wave 1 / 2 / 3 | ×1,95 / 2,24 / 2,54 | ×1,88 / 2,06 / 2,34 | ×1,65 / 1,73 / 1,82 | ×1,95 / 2,24 / 2,54 |
 
@@ -172,11 +168,11 @@ Layar selesai dan Game Over berupa kotak dengan tombol **Ulangi**, **Menu Utama*
 
 ## Persyaratan
 
-| Kebutuhan | Keterangan |
-|---|---|
-| **JDK 21** atau lebih baru | Wajib. |
+| Kebutuhan                           | Keterangan                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| **JDK 21** atau lebih baru          | Wajib.                                                                     |
 | **MySQL atau MariaDB** (mis. XAMPP) | Opsional, untuk menyimpan skor. Tanpa ini game berjalan dengan data lokal. |
-| **MySQL Connector/J 26.7.0** | Sudah disertakan di `src/lib/`. |
+| **MySQL Connector/J 26.7.0**        | Sudah disertakan di `src/lib/`.                                            |
 
 ## Instalasi dan menjalankan
 
@@ -195,7 +191,7 @@ cp -r src/assets out/
 java -cp "out:src/lib/mysql-connector-j-26.7.0.jar" Main   # di Windows pakai ; bukan :
 ```
 
-Bila driver tidak ada di *classpath*, aplikasi mencarinya sendiri di `.`, `lib`, dan `src/lib`.
+Bila driver tidak ada di _classpath_, aplikasi mencarinya sendiri di `.`, `lib`, dan `src/lib`.
 
 ### Membuat JAR
 
@@ -228,12 +224,12 @@ CREATE TABLE IF NOT EXISTS tachievement (
 );
 ```
 
-| Kolom | Isi |
-|---|---|
-| `username` | Nama pemain (kunci utama; game membatasinya hingga 20 karakter) |
-| `destroyer` | Jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD) |
-| `fire` | Jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD) |
-| `achievement` | Sisa Achievement saat permainan berakhir |
+| Kolom         | Isi                                                             |
+| ------------- | --------------------------------------------------------------- |
+| `username`    | Nama pemain (kunci utama; game membatasinya hingga 20 karakter) |
+| `destroyer`   | Jumlah musuh yang dilumpuhkan (tampil sebagai Sickness di HUD)  |
+| `fire`        | Jumlah impact yang dipadamkan (tampil sebagai Symptom di HUD)   |
+| `achievement` | Sisa Achievement saat permainan berakhir                        |
 
 Aturan penyimpanan:
 
@@ -249,8 +245,12 @@ Semua data juga disalin ke berkas JSON lokal, `data/achievements.json` (relatif 
 ```json
 {
   "version": 1,
-  "records": [ {"username": "arya", "destroyer": 12, "fire": 3, "achievement": 240} ],
-  "pending": [ {"username": "arya", "destroyer": 2, "fire": 0, "achievement": 45} ]
+  "records": [
+    { "username": "arya", "destroyer": 12, "fire": 3, "achievement": 240 }
+  ],
+  "pending": [
+    { "username": "arya", "destroyer": 2, "fire": 0, "achievement": 45 }
+  ]
 }
 ```
 
@@ -272,12 +272,12 @@ flowchart TD
     J -- tidak --> L[Tetap di pending sampai sinkronisasi berikutnya]
 ```
 
-| Saat | Yang terjadi |
-|---|---|
-| Game dibuka | Hasil lokal yang tertunda dikirim lebih dulu, lalu isi tabel terbaru ditarik ke lokal. Bila gagal, muncul jendela peringatan sekali, dan tabel diisi dari data lokal. |
-| Tombol Mulai ditekan | Sinkronisasi diulang di latar belakang; game tidak menunggu. Pengiriman berjalan sebelum hasil permainan baru dicatat. |
-| Permainan berakhir | Hasil dicatat ke berkas lokal lebih dulu (selalu berhasil), lalu dikirim ke basis data. |
-| Game ditutup | Sinkronisasi terakhir (kirim yang tertunda, tarik isi terbaru ke lokal), menunggu paling lama 5 detik. |
+| Saat                 | Yang terjadi                                                                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Game dibuka          | Hasil lokal yang tertunda dikirim lebih dulu, lalu isi tabel terbaru ditarik ke lokal. Bila gagal, muncul jendela peringatan sekali, dan tabel diisi dari data lokal. |
+| Tombol Mulai ditekan | Sinkronisasi diulang di latar belakang; game tidak menunggu. Pengiriman berjalan sebelum hasil permainan baru dicatat.                                                |
+| Permainan berakhir   | Hasil dicatat ke berkas lokal lebih dulu (selalu berhasil), lalu dikirim ke basis data.                                                                               |
+| Game ditutup         | Sinkronisasi terakhir (kirim yang tertunda, tarik isi terbaru ke lokal), menunggu paling lama 5 detik.                                                                |
 
 Sambungan ke basis data dibatasi 3 detik agar server yang tidak menjawab tidak membekukan game. Berkas yang rusak dipindahkan ke `achievements.json.bad` dan data dimulai dari kosong. Berkas ditulis secara atomik, jadi game yang tertutup mendadak tidak meninggalkan berkas setengah jadi.
 
@@ -285,11 +285,11 @@ Sambungan ke basis data dibatasi 3 detik agar server yang tidak menjawab tidak m
 
 Proyek memakai pola **Model-View-Presenter** dengan batas yang tegas.
 
-| Lapisan | Tanggung jawab | Aturan |
-|---|---|---|
-| **Model** (`model`) | Keadaan dan aturan: dokter, musuh, wave, impact, skor, penyimpanan | Tidak memakai Swing atau kelas gambar AWT (hanya `java.awt.Rectangle` untuk geometri) |
-| **View** (`view`) | Menggambar, suara, dan meneruskan input | Tidak berisi aturan game |
-| **Presenter** (`presenter`) | Game loop 60 FPS dan orkestrasi model dengan view | Bicara ke view lewat antarmuka `GameView` |
+| Lapisan                     | Tanggung jawab                                                     | Aturan                                                                                |
+| --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| **Model** (`model`)         | Keadaan dan aturan: dokter, musuh, wave, impact, skor, penyimpanan | Tidak memakai Swing atau kelas gambar AWT (hanya `java.awt.Rectangle` untuk geometri) |
+| **View** (`view`)           | Menggambar, suara, dan meneruskan input                            | Tidak berisi aturan game                                                              |
+| **Presenter** (`presenter`) | Game loop 60 FPS dan orkestrasi model dengan view                  | Bicara ke view lewat antarmuka `GameView`                                             |
 
 ```mermaid
 flowchart TB
@@ -319,12 +319,12 @@ Tiap lapisan dibagi lagi menjadi sub-paket menurut perannya (lihat [Struktur pro
 
 ### Thread
 
-| Thread | Tugas |
-|---|---|
-| Event Dispatch Thread | Menggambar dan menerima input Swing. Memanggil metode `on...` milik presenter. |
-| `game-loop` (daemon) | Memperbarui `GameWorld` 60 kali per detik, lalu meminta view menggambar ulang. |
+| Thread                    | Tugas                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| Event Dispatch Thread     | Menggambar dan menerima input Swing. Memanggil metode `on...` milik presenter.                  |
+| `game-loop` (daemon)      | Memperbarui `GameWorld` 60 kali per detik, lalu meminta view menggambar ulang.                  |
 | `achievement-io` (daemon) | Semua pekerjaan basis data dan berkas lokal, supaya jaringan yang lambat tidak membekukan game. |
-| `sound-fade` (daemon) | *Fade* musik. |
+| `sound-fade` (daemon)     | _Fade_ musik.                                                                                   |
 
 Akses ke `GameWorld` dikunci dengan `synchronized (world)`, baik dari game loop maupun dari thread Swing.
 
