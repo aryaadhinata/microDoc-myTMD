@@ -37,7 +37,7 @@ public class WaveManager {
             {2, 4, 9}
     };
     /** Jeda antarkemunculan musuh pada wave 1, 2, dan 3, dalam frame. */
-    private static final int[] SPAWN_INTERVAL = {150, 120, 100};
+    private static final int[] SPAWN_INTERVAL = {90, 70, 50};
     /**
      * Pengali kekuatan musuh per wave. Nilainya sama di setiap stage (konstan);
      * yang naik antar stage adalah pengali dasar stage (lihat {@link #scaleFor}).

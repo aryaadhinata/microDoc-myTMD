@@ -232,6 +232,7 @@ public class GamePresenter implements Runnable {
             }
         }
 
+        flushSounds();
         view.render();
     }
 

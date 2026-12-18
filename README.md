@@ -143,6 +143,8 @@ Angka di atas adalah stat dasar (Stage 1, wave 1).
 
 Musuh dalam satu wave muncul **berurutan: semua bakteri dulu, lalu virus, lalu impostor**. Virus tidak muncul sebelum bakteri wave itu habis dimunculkan, dan impostor tidak sebelum virus.
 
+Jeda kemunculan musuh makin singkat pada wave yang lebih tinggi: 90 frame (1,5 detik) di Wave 1, 70 frame (sekitar 1,17 detik) di Wave 2, dan 50 frame (sekitar 0,83 detik) di Wave 3 pada 60 FPS.
+
 | Wave | Bakteri | Virus | Impostor |
 | ---- | ------- | ----- | -------- |
 | 1    | 7       | 2     | 0        |
