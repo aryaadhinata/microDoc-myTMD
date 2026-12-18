@@ -27,18 +27,27 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Presenter dalam arsitektur MVP: menjalankan game loop, mengatur alur permainan, dan
+ * Presenter dalam arsitektur MVP: menjalankan game loop, mengatur alur
+ * permainan, dan
  * menjembatani {@link GameWorld} (model) dengan {@link GameView} (view).
  *
- * <p>Presenter memegang semua aturan alur: perpindahan state, spawn dan tabrakan
- * per frame, kondisi menang atau kalah, serta penyimpanan skor. View hanya meneruskan
+ * <p>
+ * Presenter memegang semua aturan alur: perpindahan state, spawn dan tabrakan
+ * per frame, kondisi menang atau kalah, serta penyimpanan skor. View hanya
+ * meneruskan
  * input lewat metode {@code on...} dan menggambar state yang ada di model.
  *
- * <p>Threading: loop berjalan di thread {@code game-loop} (daemon, 60 frame per detik),
- * sedangkan metode {@code on...} dipanggil dari Event Dispatch Thread. Seluruh akses ke
- * {@code world} dan field presenter yang terkait state permainan dilakukan di dalam
- * {@code synchronized (world)}. Pemanggilan ke view yang bisa memicu kerja berat atau
- * menunggu lock lain (suara, {@code render}) dilakukan di luar lock. Operasi basis data
+ * <p>
+ * Threading: loop berjalan di thread {@code game-loop} (daemon, 60 frame per
+ * detik),
+ * sedangkan metode {@code on...} dipanggil dari Event Dispatch Thread. Seluruh
+ * akses ke
+ * {@code world} dan field presenter yang terkait state permainan dilakukan di
+ * dalam
+ * {@code synchronized (world)}. Pemanggilan ke view yang bisa memicu kerja
+ * berat atau
+ * menunggu lock lain (suara, {@code render}) dilakukan di luar lock. Operasi
+ * basis data
  * berjalan di pelaksana {@code io} agar loop tidak tertahan.
  */
 public class GamePresenter implements Runnable {
@@ -46,9 +55,14 @@ public class GamePresenter implements Runnable {
     private static final int FPS = 60;
     /** Durasi satu frame dalam nanodetik. */
     private static final long FRAME_NANOS = 1_000_000_000L / FPS;
-    /** Lama maksimum menunggu sinkronisasi terakhir saat game ditutup, dalam detik. */
+    /**
+     * Lama maksimum menunggu sinkronisasi terakhir saat game ditutup, dalam detik.
+     */
     private static final int SHUTDOWN_SYNC_SECONDS = 5;
-    /** Tinggi nada suara hantaman musuh; lebih rendah dari serangan dokter agar terasa berat. */
+    /**
+     * Tinggi nada suara hantaman musuh; lebih rendah dari serangan dokter agar
+     * terasa berat.
+     */
     private static final float SLAM_PITCH = 0.65f;
 
     /** Model permainan. */
@@ -61,39 +75,60 @@ public class GamePresenter implements Runnable {
     private DoctorType selectedType;
     /** Wave yang bannernya sudah ditampilkan. */
     private int shownWave = 1;
-    /** Suara yang dipicu dalam satu langkah; dikirim ke View setelah lock dilepas. */
+    /**
+     * Suara yang dipicu dalam satu langkah; dikirim ke View setelah lock dilepas.
+     */
     private final List<PendingSound> pendingSounds = new ArrayList<>();
     /** Penghitung frame untuk slow-mo upgrade pertama (lihat {@link #update()}). */
     private int slowTick;
-    /** Bendera loop; {@code volatile} karena ditulis dari thread lain lewat {@link #stop()}. */
+    /**
+     * Bendera loop; {@code volatile} karena ditulis dari thread lain lewat
+     * {@link #stop()}.
+     */
     private volatile boolean running;
-    /** Penyimpanan tabel tachievement; hanya dipanggil dari pelaksana {@link #io}. */
+    /**
+     * Penyimpanan tabel tachievement; hanya dipanggil dari pelaksana {@link #io}.
+     */
     private final AchievementRepository repository;
-    /** Pekerjaan basis data berjalan di sini agar game loop dan tampilan tidak tertahan. */
+    /**
+     * Pekerjaan basis data berjalan di sini agar game loop dan tampilan tidak
+     * tertahan.
+     */
     private final Executor io;
     /**
-     * Hasil permainan berjalan sudah dikirim ke basis data (atau tidak ada permainan berjalan).
-     * Menjamin satu permainan hanya menyimpan hasilnya sekali. Diakses dengan lock world.
+     * Hasil permainan berjalan sudah dikirim ke basis data (atau tidak ada
+     * permainan berjalan).
+     * Menjamin satu permainan hanya menyimpan hasilnya sekali. Diakses dengan lock
+     * world.
      */
     private boolean resultSaved = true;
     /**
-     * Peringatan basis data sudah ditampilkan sejak terakhir terhubung. Mencegah jendela
-     * peringatan muncul berulang selama basis data tetap mati. Hanya diakses dari pelaksana
+     * Peringatan basis data sudah ditampilkan sejak terakhir terhubung. Mencegah
+     * jendela
+     * peringatan muncul berulang selama basis data tetap mati. Hanya diakses dari
+     * pelaksana
      * {@link #io}.
      */
     private boolean offlineWarned;
 
     /** Suara yang menunggu diputar; {@code pitch} 0 berarti pitch bawaan. */
-    private record PendingSound(SoundCue cue, float pitch) { }
+    private record PendingSound(SoundCue cue, float pitch) {
+    }
 
-    /** Membuat presenter tanpa basis data; skor tidak disimpan dan tabel tampil sebagai gagal. */
+    /**
+     * Membuat presenter tanpa basis data; skor tidak disimpan dan tabel tampil
+     * sebagai gagal.
+     */
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view) {
         this(world, waveManager, view, AchievementRepository.UNAVAILABLE);
     }
 
-    /** Membuat presenter dengan pelaksana basis data satu thread (daemon {@code achievement-io}). */
+    /**
+     * Membuat presenter dengan pelaksana basis data satu thread (daemon
+     * {@code achievement-io}).
+     */
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view,
-                         AchievementRepository repository) {
+            AchievementRepository repository) {
         this(world, waveManager, view, repository, Executors.newSingleThreadExecutor(task -> {
             Thread thread = new Thread(task, "achievement-io");
             thread.setDaemon(true);
@@ -107,7 +142,7 @@ public class GamePresenter implements Runnable {
      * @param io pelaksana pekerjaan basis data; tes memakai pelaksana langsung
      */
     public GamePresenter(GameWorld world, WaveManager waveManager, GameView view,
-                         AchievementRepository repository, Executor io) {
+            AchievementRepository repository, Executor io) {
         this.world = world;
         this.waveManager = waveManager;
         this.view = view;
@@ -116,7 +151,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Memulai game loop di thread baru dan memuat tabel achievement. Tidak berbuat apa-apa
+     * Memulai game loop di thread baru dan memuat tabel achievement. Tidak berbuat
+     * apa-apa
      * bila loop sudah berjalan.
      */
     public void start() {
@@ -137,8 +173,10 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Badan thread game loop: memanggil {@link #update()} dengan jadwal tetap satu frame
-     * tiap {@code FRAME_NANOS}. Bila terlambat lebih dari lima frame, jadwal diatur ulang
+     * Badan thread game loop: memanggil {@link #update()} dengan jadwal tetap satu
+     * frame
+     * tiap {@code FRAME_NANOS}. Bila terlambat lebih dari lima frame, jadwal diatur
+     * ulang
      * agar frame yang tertinggal tidak dikejar dalam rentetan cepat.
      */
     @Override
@@ -165,9 +203,12 @@ public class GamePresenter implements Runnable {
      * Satu frame permainan: memajukan state sesuai {@link GameState} saat ini, lalu
      * memutar suara tercatat dan meminta view menggambar ulang (di luar lock).
      *
-     * <p>Saat upgrade pertama dapat dilakukan ({@link GameWorld#isUpgradeSlowMo()}),
-     * simulasi hanya berjalan satu dari {@link GameWorld#SLOW_MO_DIVISOR} frame sehingga
-     * pemain sempat meng-upgrade. State lain (jeda, Stage Clear, Game Over, selesai) tidak
+     * <p>
+     * Saat upgrade pertama dapat dilakukan ({@link GameWorld#isUpgradeSlowMo()}),
+     * simulasi hanya berjalan satu dari {@link GameWorld#SLOW_MO_DIVISOR} frame
+     * sehingga
+     * pemain sempat meng-upgrade. State lain (jeda, Stage Clear, Game Over,
+     * selesai) tidak
      * memajukan simulasi.
      */
     public void update() {
@@ -186,10 +227,11 @@ public class GamePresenter implements Runnable {
                     }
                 }
                 case INFO -> world.tickInfo();
-                default -> { }
+                default -> {
+                }
             }
         }
-        flushSounds();
+
         view.render();
     }
 
@@ -210,16 +252,16 @@ public class GamePresenter implements Runnable {
     // ---------------- Input dari View ----------------
 
     /**
-     * Klik di arena (koordinat relatif terhadap arena, bukan terhadap HUD). Hanya berlaku
+     * Klik di arena (koordinat relatif terhadap arena, bukan terhadap HUD). Hanya
+     * berlaku
      * saat state {@code PLAYING}. Urutan prioritas:
-     * <ol>
-     * <li>musuh atau impact: dokter bebas terdekat menyerangnya;</li>
-     * <li>mode spawn aktif: meletakkan dokter tipe 1 di tempat kosong;</li>
-     * <li>dokter: memilih dokter itu untuk di-upgrade (klik lagi untuk batal);</li>
-     * <li>tempat kosong: membatalkan pilihan dokter.</li>
-     * </ol>
-     *
-     * @return jenis aksi yang terjadi, agar view dapat menyesuaikan pilihannya sendiri
+     * - musuh atau impact: dokter bebas terdekat menyerangnya;
+     * - mode spawn aktif: meletakkan dokter tipe 1 di tempat kosong;
+     * - dokter: memilih dokter itu untuk di-upgrade (klik lagi untuk batal);
+     * - tempat kosong: membatalkan pilihan dokter.
+     * 
+     * @return jenis aksi yang terjadi, agar view dapat menyesuaikan pilihannya
+     *         sendiri
      */
     public ClickResult onArenaClicked(int x, int y) {
         synchronized (world) {
@@ -250,8 +292,10 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Mengatur mode spawn. Hanya tipe yang dapat di-spawn (tipe 1) yang diterima; tipe lain
-     * diabaikan. {@code null} keluar dari mode. Masuk ke mode spawn melepas pilihan dokter.
+     * Mengatur mode spawn. Hanya tipe yang dapat di-spawn (tipe 1) yang diterima;
+     * tipe lain
+     * diabaikan. {@code null} keluar dari mode. Masuk ke mode spawn melepas pilihan
+     * dokter.
      */
     public void onDoctorTypeSelected(DoctorType type) {
         synchronized (world) {
@@ -303,7 +347,8 @@ public class GamePresenter implements Runnable {
     /**
      * Enter: upgrade dokter terpilih ke tipe berikutnya.
      *
-     * @return true bila berhasil; false bila tidak ada dokter terpilih atau upgrade ditolak
+     * @return true bila berhasil; false bila tidak ada dokter terpilih atau upgrade
+     *         ditolak
      */
     public boolean onUpgradeSelectedRequested() {
         DoctorType next;
@@ -315,7 +360,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Enter di mode spawn (dokter belum diletakkan): meletakkan dokter tipe 1 di titik (koordinat arena).
+     * Enter di mode spawn (dokter belum diletakkan): meletakkan dokter tipe 1 di
+     * titik (koordinat arena).
      *
      * @return true bila dokter berhasil diletakkan; mode spawn berakhir
      */
@@ -333,7 +379,8 @@ public class GamePresenter implements Runnable {
 
     /**
      * Menutup kartu info (klik, Enter, atau Space) dan melanjutkan game. Kartu baru
-     * dapat ditutup setelah {@link GameWorld#INFO_LOCK_FRAMES} frame; sebelum itu diabaikan.
+     * dapat ditutup setelah {@link GameWorld#INFO_LOCK_FRAMES} frame; sebelum itu
+     * diabaikan.
      */
     public void onInfoDismissed() {
         synchronized (world) {
@@ -345,8 +392,10 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Tombol Play di layar utama: username disimpan ke tabel tachievement (bila belum ada)
-     * dan permainan baru dari Stage 1 dimulai dengan animasi pembuka. Tanpa username
+     * Tombol Play di layar utama: username disimpan ke tabel tachievement (bila
+     * belum ada)
+     * dan permainan baru dari Stage 1 dimulai dengan animasi pembuka. Tanpa
+     * username
      * permainan tidak dimulai.
      *
      * @return true bila permainan dimulai
@@ -375,7 +424,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Tombol Ulangi di layar selesai atau Game Over: permainan baru dari Stage 1 (musik game
+     * Tombol Ulangi di layar selesai atau Game Over: permainan baru dari Stage 1
+     * (musik game
      * terus berjalan). Diabaikan di state lain.
      */
     public void onRestartRequested() {
@@ -390,7 +440,10 @@ public class GamePresenter implements Runnable {
         view.render();
     }
 
-    /** Mengatur ulang dunia dan presenter untuk permainan baru dari Stage 1; lock world dipegang. */
+    /**
+     * Mengatur ulang dunia dan presenter untuk permainan baru dari Stage 1; lock
+     * world dipegang.
+     */
     private void beginNewGame() {
         resultSaved = false;
         world.restart();
@@ -402,7 +455,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Menu Utama di menu jeda, layar selesai, atau Game Over: kembali ke layar utama
+     * Menu Utama di menu jeda, layar selesai, atau Game Over: kembali ke layar
+     * utama
      * (permainan dibuang). Hasil permainan yang belum tersimpan dikirim lebih dulu.
      */
     public void onMenuRequested() {
@@ -435,9 +489,12 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Dipanggil setelah layar Stage Clear diklik. Dari Stage Clear (bukan stage terakhir)
-     * permainan lanjut ke stage berikutnya dengan dokter yang sama; dari Game Over permainan
-     * diulang dari Stage 1. State lain (menu, intro, bermain, jeda, info, selesai) diabaikan.
+     * Dipanggil setelah layar Stage Clear diklik. Dari Stage Clear (bukan stage
+     * terakhir)
+     * permainan lanjut ke stage berikutnya dengan dokter yang sama; dari Game Over
+     * permainan
+     * diulang dari Stage 1. State lain (menu, intro, bermain, jeda, info, selesai)
+     * diabaikan.
      */
     public void onContinueRequested() {
         synchronized (world) {
@@ -464,9 +521,12 @@ public class GamePresenter implements Runnable {
     // ---------------- Basis data (tachievement) ----------------
 
     /**
-     * Mengirim hasil permainan sekali: destroyer, fire, dan sisa Achievement. Dipanggil
-     * dengan lock world; nilai disalin dulu karena penulisan ke basis data berjalan di
-     * thread lain dan world sudah dapat berubah saat itu. Tabel dimuat ulang setelah berhasil.
+     * Mengirim hasil permainan sekali: destroyer, fire, dan sisa Achievement.
+     * Dipanggil
+     * dengan lock world; nilai disalin dulu karena penulisan ke basis data berjalan
+     * di
+     * thread lain dan world sudah dapat berubah saat itu. Tabel dimuat ulang
+     * setelah berhasil.
      */
     private void saveResult() {
         if (resultSaved || world.getPlayerName().isEmpty()) {
@@ -488,7 +548,10 @@ public class GamePresenter implements Runnable {
         });
     }
 
-    /** Mendaftarkan username baru (nilai 0) lalu memuat ulang tabel; berjalan di pelaksana basis data. */
+    /**
+     * Mendaftarkan username baru (nilai 0) lalu memuat ulang tabel; berjalan di
+     * pelaksana basis data.
+     */
     private void registerPlayer(String name) {
         try {
             repository.register(name);
@@ -500,8 +563,10 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Menyelaraskan data dengan basis data lalu memuat isi tabel untuk layar utama. Berjalan di
-     * pelaksana basis data. Bila basis data tidak terjangkau, tabel diisi dari data lokal (bila
+     * Menyelaraskan data dengan basis data lalu memuat isi tabel untuk layar utama.
+     * Berjalan di
+     * pelaksana basis data. Bila basis data tidak terjangkau, tabel diisi dari data
+     * lokal (bila
      * repositori punya) dan pemain diberi peringatan satu kali.
      */
     private void loadAchievements() {
@@ -525,7 +590,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Menampilkan jendela peringatan bila belum ditampilkan sejak terakhir terhubung.
+     * Menampilkan jendela peringatan bila belum ditampilkan sejak terakhir
+     * terhubung.
      *
      * @param localCopy true bila skor tetap aman di data lokal
      * @param detail    alasan kegagalan untuk pemain
@@ -547,7 +613,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Dipanggil saat jendela ditutup: menyelaraskan data lokal dengan basis data sekali lagi
+     * Dipanggil saat jendela ditutup: menyelaraskan data lokal dengan basis data
+     * sekali lagi
      * (mengirim yang tertunda dan menarik isi terbaru), menunggu paling lama
      * {@value #SHUTDOWN_SYNC_SECONDS} detik, lalu menghentikan game loop.
      */
@@ -575,12 +642,18 @@ public class GamePresenter implements Runnable {
         emit(cue, 0f);
     }
 
-    /** Mencatat satu suara untuk diputar; dipanggil dengan lock world dipegang. {@code pitch} 0 = bawaan. */
+    /**
+     * Mencatat satu suara untuk diputar; dipanggil dengan lock world dipegang.
+     * {@code pitch} 0 = bawaan.
+     */
     private void emit(SoundCue cue, float pitch) {
         pendingSounds.add(new PendingSound(cue, pitch));
     }
 
-    /** Mengirim suara tercatat ke View di luar lock world agar game loop dan EDT tidak tertahan. */
+    /**
+     * Mengirim suara tercatat ke View di luar lock world agar game loop dan EDT
+     * tidak tertahan.
+     */
     private void flushSounds() {
         List<PendingSound> toPlay;
         synchronized (world) {
@@ -598,7 +671,10 @@ public class GamePresenter implements Runnable {
 
     // ---------------- Langkah per frame ----------------
 
-    /** Menambahkan musuh yang dilepas {@link WaveManager}; musuh jenis baru memunculkan kartu info sekali. */
+    /**
+     * Menambahkan musuh yang dilepas {@link WaveManager}; musuh jenis baru
+     * memunculkan kartu info sekali.
+     */
     private void spawnEnemies() {
         Virus virus = waveManager.update(world.getDoctors(), world.getViruses());
         if (virus != null) {
@@ -618,7 +694,10 @@ public class GamePresenter implements Runnable {
         }
     }
 
-    /** Memajukan animasi dan serangan dokter; serangan yang mengenai sasaran memicu efek dan suara. */
+    /**
+     * Memajukan animasi dan serangan dokter; serangan yang mengenai sasaran memicu
+     * efek dan suara.
+     */
     private void updateDoctors() {
         for (Doctor doctor : world.getDoctors()) {
             doctor.tickAnimation();
@@ -631,7 +710,8 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Memajukan tiap musuh yang masih hidup. Musuh yang siap menjatuhkan impact menaruhnya
+     * Memajukan tiap musuh yang masih hidup. Musuh yang siap menjatuhkan impact
+     * menaruhnya
      * di peta; pewaktu impact diatur ulang hanya bila impact benar-benar tertaruh.
      */
     private void updateViruses() {
@@ -669,8 +749,10 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Membersihkan entitas yang mati. Musuh mati memberi Achievement dan menambah hitungan
-     * destroyer; impact mati menambah hitungan fire. Iterasi mundur agar penghapusan aman.
+     * Membersihkan entitas yang mati. Musuh mati memberi Achievement dan menambah
+     * hitungan
+     * destroyer; impact mati menambah hitungan fire. Iterasi mundur agar
+     * penghapusan aman.
      */
     private void removeDeadEntities() {
         for (int i = world.getViruses().size() - 1; i >= 0; i--) {
@@ -691,7 +773,10 @@ public class GamePresenter implements Runnable {
         world.validateSelection();
     }
 
-    /** Banner wave muncul tiap wave berganti (wave 1 sudah tampil di animasi pembuka). */
+    /**
+     * Banner wave muncul tiap wave berganti (wave 1 sudah tampil di animasi
+     * pembuka).
+     */
     private void trackWaveBanner() {
         int wave = waveManager.getCurrentWave();
         if (wave != shownWave) {
@@ -709,8 +794,10 @@ public class GamePresenter implements Runnable {
     }
 
     /**
-     * Memeriksa akhir stage: Game Over (impact penuh atau tak ada dokter dan tak mampu
-     * spawn), Game Complete (stage terakhir selesai), atau Stage Clear. Hasil disimpan
+     * Memeriksa akhir stage: Game Over (impact penuh atau tak ada dokter dan tak
+     * mampu
+     * spawn), Game Complete (stage terakhir selesai), atau Stage Clear. Hasil
+     * disimpan
      * pada Game Over dan Game Complete.
      */
     private void checkEndConditions() {
@@ -721,7 +808,7 @@ public class GamePresenter implements Runnable {
         if (world.isImpactLimitReached() || noDoctorLeft) {
             GameOverCause cause = world.isImpactLimitReached() ? GameOverCause.IMPACT
                     : world.hasReachedType3() ? GameOverCause.NO_DOCTOR_AFTER_TYPE3
-                    : GameOverCause.NO_DOCTOR_BEFORE_TYPE3;
+                            : GameOverCause.NO_DOCTOR_BEFORE_TYPE3;
             world.setState(GameState.GAME_OVER);
             saveResult();
             view.showGameOver(cause);

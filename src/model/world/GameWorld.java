@@ -1,4 +1,5 @@
 package model.world;
+
 import model.entity.Doctor;
 import model.entity.Effect;
 import model.entity.Entity;
@@ -27,7 +28,10 @@ public class GameWorld {
     public static final int INTRO_FRAMES = 240;
     /** Lama banner "Wave n/3" di tengah stage (frame). */
     public static final int WAVE_BANNER_FRAMES = 120;
-    /** Kartu info baru bisa ditutup setelah sekian frame, agar tidak tertutup tak sengaja. */
+    /**
+     * Kartu info baru bisa ditutup setelah sekian frame, agar tidak tertutup tak
+     * sengaja.
+     */
     public static final int INFO_LOCK_FRAMES = 30;
     /** Saat slow-mo upgrade, hanya satu dari sekian frame yang disimulasikan. */
     public static final int SLOW_MO_DIVISOR = 4;
@@ -37,7 +41,8 @@ public class GameWorld {
     private static final int DOCTOR_CLICK_MARGIN = 12;
 
     /**
-     * Dokter yang masih ada di arena, termasuk yang baru tumbang dan menunggu dibersihkan
+     * Dokter yang masih ada di arena, termasuk yang baru tumbang dan menunggu
+     * dibersihkan
      * presenter.
      */
     private final List<Doctor> doctors = new ArrayList<>();
@@ -50,16 +55,21 @@ public class GameWorld {
     /** Sumber acak bersama; bisa diberi benih agar simulasi dapat diulang. */
     private final Random random;
     /**
-     * Mata uang Achievement saat ini: bertambah dari musuh yang kalah, berkurang saat membuat
+     * Mata uang Achievement saat ini: bertambah dari musuh yang kalah, berkurang
+     * saat membuat
      * atau upgrade dokter.
      */
     private int achievementScore;
-    /** Musuh yang dilumpuhkan dan titik api (impact) yang dipadamkan; disimpan ke tabel tachievement. */
+    /**
+     * Musuh yang dilumpuhkan dan titik api (impact) yang dipadamkan; disimpan ke
+     * tabel tachievement.
+     */
     private int destroyerCount;
     /** Jumlah impact yang dipadamkan. */
     private int fireCount;
     /**
-     * True bila dalam permainan ini pernah ada dokter yang di-upgrade ke Tipe 3; menentukan pesan
+     * True bila dalam permainan ini pernah ada dokter yang di-upgrade ke Tipe 3;
+     * menentukan pesan
      * Game Over.
      */
     private boolean type3Reached;
@@ -89,7 +99,9 @@ public class GameWorld {
         this(new Random());
     }
 
-    /** Dunia permainan dengan sumber acak yang diberikan, berisi tiga dokter awal. */
+    /**
+     * Dunia permainan dengan sumber acak yang diberikan, berisi tiga dokter awal.
+     */
     public GameWorld(Random random) {
         this.random = random;
         setupInitialDoctors();
@@ -129,7 +141,8 @@ public class GameWorld {
     }
 
     /**
-     * Membersihkan musuh, impact, efek, dan pilihan dokter, lalu masuk ke animasi pembuka stage.
+     * Membersihkan musuh, impact, efek, dan pilihan dokter, lalu masuk ke animasi
+     * pembuka stage.
      */
     private void clearArena() {
         state = GameState.INTRO;
@@ -142,7 +155,10 @@ public class GameWorld {
         effects.clear();
     }
 
-    /** Kembali ke layar utama. Permainan yang berjalan dibuang saat Mulai ditekan lagi. */
+    /**
+     * Kembali ke layar utama. Permainan yang berjalan dibuang saat Mulai ditekan
+     * lagi.
+     */
     public void returnToMenu() {
         state = GameState.MENU;
         infoCard = null;
@@ -225,7 +241,10 @@ public class GameWorld {
         return best;
     }
 
-    /** Hanya tipe 1; skor cukup, posisi di dalam arena, dan tidak menimpa karakter lain. */
+    /**
+     * Hanya tipe 1; skor cukup, posisi di dalam arena, dan tidak menimpa karakter
+     * lain.
+     */
     public boolean canPlaceDoctor(DoctorType type, int centerX, int centerY) {
         if (!type.isSpawnable() || achievementScore < type.getCost()) {
             return false;
@@ -259,7 +278,9 @@ public class GameWorld {
         return true;
     }
 
-    /** Dokter di bawah kursor (area klik sedikit lebih luas dari hitbox), atau null. */
+    /**
+     * Dokter di bawah kursor (area klik sedikit lebih luas dari hitbox), atau null.
+     */
     public Doctor findDoctorAt(int x, int y) {
         Doctor best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -304,7 +325,9 @@ public class GameWorld {
     }
 
     /**
-     * Meng-upgrade dokter terpilih ke {@code target}: memotong skor dan memulihkan HP.
+     * Meng-upgrade dokter terpilih ke {@code target}: memotong skor dan memulihkan
+     * HP.
+     * 
      * @return true bila upgrade terjadi
      */
     public boolean upgradeSelected(DoctorType target) {
@@ -325,8 +348,10 @@ public class GameWorld {
     }
 
     /**
-     * Berapa dokter {@code type} yang bisa dibuat (tipe 1) atau dibentuk lewat upgrade
-     * (tipe 2 dan 3) dengan Achievement sekarang. Upgrade juga dibatasi jumlah dokter
+     * Berapa dokter {@code type} yang bisa dibuat (tipe 1) atau dibentuk lewat
+     * upgrade
+     * (tipe 2 dan 3) dengan Achievement sekarang. Upgrade juga dibatasi jumlah
+     * dokter
      * tipe sebelumnya yang masih hidup.
      */
     public int affordableCount(DoctorType type) {
@@ -418,7 +443,10 @@ public class GameWorld {
         waveBannerAge = 0;
     }
 
-    /** Maju satu frame pada banner wave; banner hilang setelah {@link #WAVE_BANNER_FRAMES}. */
+    /**
+     * Maju satu frame pada banner wave; banner hilang setelah
+     * {@link #WAVE_BANNER_FRAMES}.
+     */
     public void tickWaveBanner() {
         if (waveBannerAge >= 0 && ++waveBannerAge >= WAVE_BANNER_FRAMES) {
             waveBannerAge = -1;
@@ -485,17 +513,26 @@ public class GameWorld {
         this.playerName = name;
     }
 
-    /** Daftar dokter (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
+    /**
+     * Daftar dokter (bisa diubah; akses harus di dalam
+     * {@code synchronized (world)}).
+     */
     public List<Doctor> getDoctors() {
         return doctors;
     }
 
-    /** Daftar musuh (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
+    /**
+     * Daftar musuh (bisa diubah; akses harus di dalam
+     * {@code synchronized (world)}).
+     */
     public List<Virus> getViruses() {
         return viruses;
     }
 
-    /** Daftar impact (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
+    /**
+     * Daftar impact (bisa diubah; akses harus di dalam
+     * {@code synchronized (world)}).
+     */
     public List<Impact> getImpacts() {
         return impacts;
     }
@@ -505,7 +542,10 @@ public class GameWorld {
         return random;
     }
 
-    /** Daftar efek visual (bisa diubah; akses harus di dalam {@code synchronized (world)}). */
+    /**
+     * Daftar efek visual (bisa diubah; akses harus di dalam
+     * {@code synchronized (world)}).
+     */
     public List<Effect> getEffects() {
         return effects;
     }

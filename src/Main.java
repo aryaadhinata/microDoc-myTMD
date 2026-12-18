@@ -1,8 +1,7 @@
 /*
- * Saya Mohammad Arya Dhinata sebagai manusia yang berTuhan, saya mengerjakan evaluasi
- * Tugas Masa Depan dalam mata kuliah Desain dan Pemrograman Berorientasi Objek untuk
- * keberkahanNya maka saya tidak melakukan kecurangan seperti yang telah dispesifikasikan.
- * Aamiin.
+ * Saya Mohammad Arya Dhinata dengan NIM 2504992 mengerjakan Tugas Masa Depan mata kuliah Desain
+ * Pemrograman Berbasis Objek untuk keberkahan-Nya maka saya tidak melakukan kecurangan seperti
+ * yang di spesifikasikan. Aamiin
  */
 
 import model.persistence.AchievementRepository;
@@ -23,9 +22,12 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 /**
- * Titik masuk aplikasi. Merakit model, view, dan presenter (MVP), lalu menampilkan jendela.
+ * Titik masuk aplikasi. Merakit model, view, dan presenter (MVP), lalu
+ * menampilkan jendela.
  *
- * <p>Seluruh perakitan berjalan di Event Dispatch Thread karena membuat komponen Swing.
+ * <p>
+ * Seluruh perakitan berjalan di Event Dispatch Thread karena membuat komponen
+ * Swing.
  * Thread game loop dan thread I/O basis data baru dibuat kemudian oleh
  * {@link GamePresenter}.
  */
@@ -42,8 +44,10 @@ public class Main {
             SoundPlayer sound = new SoundPlayer();
             GamePanel panel = new GamePanel(world, new AssetLoader(), sound);
             MainFrame frame = new MainFrame(panel, sound);
-            // Achievement disimpan di tabel tachievement (MySQL, lewat JDBC); pengaturan koneksi
-            // ada di DbConfig. Semua data juga disalin ke berkas JSON lokal: bila MySQL tidak
+            // Achievement disimpan di tabel tachievement (MySQL, lewat JDBC); pengaturan
+            // koneksi
+            // ada di DbConfig. Semua data juga disalin ke berkas JSON lokal: bila MySQL
+            // tidak
             // tersedia, game tetap berjalan dengan data lokal dan peringatan, lalu data
             // disinkronkan otomatis begitu basis data tersambung.
             AchievementRepository achievements = new SyncingAchievementRepository(
